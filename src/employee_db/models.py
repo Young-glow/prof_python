@@ -28,8 +28,10 @@ class Department(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
 
+    # passive_deletes="all": the ORM does not touch employees on delete,
+    # so the database itself enforces ON DELETE RESTRICT
     employees: Mapped[list[Employee]] = relationship(
-        back_populates="department", order_by="Employee.id"
+        back_populates="department", order_by="Employee.id", passive_deletes="all"
     )
 
     def __repr__(self) -> str:
