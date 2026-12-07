@@ -19,3 +19,7 @@ data/generated/
 # laboratory work 5 runtime output
 output/
 logs/
+
+# laboratory work 7: local SQLite databases
+*.db
+*.sqlite3

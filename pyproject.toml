@@ -4,13 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "employee-manager"
-version = "0.6.0"
+version = "0.7.0"
 description = "Professional Python laboratory works, variant 6 (employee accounting)"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Anastasiia Zhmurko" }]
 dependencies = [
     "PyYAML>=6.0",
+    "SQLAlchemy>=2.0",
+    "alembic>=1.13",
 ]
 
 [project.optional-dependencies]
@@ -28,6 +30,7 @@ data-processor = "data_processor.main:main"
 stream-processor = "stream_processor.main:main"
 employee-domain = "employee_domain.main:main"
 employee-importer = "employee_importer.main:main"
+employee-db = "employee_db.main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
