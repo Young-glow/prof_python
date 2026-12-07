@@ -52,10 +52,13 @@ markers = [
     "slow: tests that take noticeably longer",
 ]
 asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
 
 [tool.coverage.run]
 branch = true
-source = ["employee_domain", "employee_importer", "employee_db"]
+source = ["employee_domain", "employee_importer", "employee_db", "employee_api"]
 omit = ["*/experiments.py"]
 
 [tool.coverage.report]

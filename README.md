@@ -12,6 +12,7 @@ Variant 6 — "Employee accounting".
 | 5 | Error handling, files and serialization | `employee_importer` |
 | 6 | Automated testing with pytest | `tests/unit`, `tests/integration` |
 | 7 | Databases: SQLite, SQLAlchemy, Alembic | `employee_db` |
+| 8 | Asynchronous REST API: FastAPI, Pydantic, HTTPX, asyncio | `employee_api` |
 
 ## Description
 
@@ -281,10 +282,47 @@ python -m employee_db.main sql "SELECT * FROM departments"
 python -m pytest tests/db -v                # integration tests on a separate test DB
 ```
 
+## Laboratory work 8: asynchronous REST API
+
+```
+HTTP client (browser, curl, httpx) --JSON--> FastAPI (employee_api.api)
+    -> Pydantic schemas (validation) -> EmployeeService / repositories (lab 7) -> SQLite
+POST /departments/statistics/batch:
+    asyncio.Task per department -> gather() -> Semaphore(N) -> httpx.AsyncClient
+    -> GET /departments/{id}/statistics   (timeout + retry with exponential backoff)
+```
+
+| Method | Path | Status codes |
+| --- | --- | --- |
+| GET | `/employees?department_id&position&name&min_salary&max_salary&sort&order&limit&offset` | 200, 400, 422 |
+| GET | `/employees/{id}` | 200, 404, 422 |
+| POST | `/employees` | 201, 404, 409, 422 |
+| PATCH | `/employees/{id}` | 200, 400, 404, 409, 422 |
+| DELETE | `/employees/{id}` | 204, 404 |
+| POST | `/employees/transfer` | 200, 404, 422 |
+| GET / POST | `/departments` | 200 / 201, 409 |
+| GET | `/departments/{id}/employees` | 200, 404 |
+| GET | `/departments/{id}/statistics` | 200, 404 |
+| GET | `/statistics/payroll` | 200 |
+| POST | `/departments/statistics/batch` | 200, 422, 504 |
+
+```bash
+python -m pip install fastapi uvicorn httpx
+alembic upgrade head && python -m employee_db.main demo     # database from lab 7
+python -m employee_api.main serve                           # http://127.0.0.1:8000/docs
+python -m employee_api.main demo                            # CRUD requests through httpx
+python -m employee_api.main async-demo                      # sequential vs Task + gather
+python -m pytest tests/api -v
+```
+
+Settings (environment): `EMPLOYEE_API_TIMEOUT`, `EMPLOYEE_API_RETRIES`,
+`EMPLOYEE_API_BACKOFF`, `EMPLOYEE_API_CONCURRENCY`, `EMPLOYEE_API_BATCH_TIMEOUT`,
+`EMPLOYEE_API_STATS_DELAY` (simulated latency of the statistics report).
+
 ## Tests and checks
 
 ```bash
-python -m pytest          # 238 tests
+python -m pytest          # 292 tests
 python -m mypy src tests  # strict type checking
 python -m ruff check src tests
 ```
@@ -319,6 +357,7 @@ python -m ruff check src tests
 - `tests/test_employee_importer.py` — lab 5 tests.
 - `tests/conftest.py`, `tests/unit/`, `tests/integration/`, `experiments/lab6/` — lab 6.
 - `src/employee_db/`, `alembic.ini`, `migrations/`, `tests/db/` — lab 7.
+- `src/employee_api/`, `tests/api/` — lab 8.
 - `tests/test_employee_domain.py` — lab 4 tests.
 - `reports/` — laboratory work reports.
 
