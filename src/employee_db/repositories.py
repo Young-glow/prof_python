@@ -146,6 +146,43 @@ class EmployeeRepository(SqlAlchemyRepository[Employee]):
             statement = statement.where(Employee.position == position)
         return list(self.session.scalars(statement.order_by(Employee.salary.desc())))
 
+    def search(
+        self,
+        *,
+        department_id: int | None = None,
+        position: str | None = None,
+        name: str | None = None,
+        min_salary: float | None = None,
+        max_salary: float | None = None,
+        order_by: SortField = "id",
+        descending: bool = False,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> tuple[list[Employee], int]:
+        """Filtering + sorting + pagination in SQL; returns (page, total)."""
+        conditions = []
+        if department_id is not None:
+            conditions.append(Employee.department_id == department_id)
+        if position is not None:
+            conditions.append(Employee.position == position)
+        if name is not None:
+            conditions.append(Employee.name.ilike(f"%{name}%"))
+        if min_salary is not None:
+            conditions.append(Employee.salary >= min_salary)
+        if max_salary is not None:
+            conditions.append(Employee.salary <= max_salary)
+        count = select(func.count()).select_from(Employee).where(*conditions)
+        total = int(self.session.scalar(count) or 0)
+        column = getattr(Employee, order_by)
+        statement = (
+            select(Employee)
+            .where(*conditions)
+            .order_by(column.desc() if descending else column, Employee.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return list(self.session.scalars(statement)), total
+
     def update_salary(self, employee_id: int, salary: float) -> Employee | None:
         employee = self.get_by_id(employee_id)
         if employee is None:

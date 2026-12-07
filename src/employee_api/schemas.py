@@ -90,6 +90,7 @@ class PayrollSummary(BaseModel):
     max_salary: float
     min_salary: float
     payroll: float
+    highest_paid: str | None
 
 
 class TransferRequest(BaseModel):

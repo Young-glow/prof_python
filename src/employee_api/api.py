@@ -10,6 +10,8 @@ from fastapi import FastAPI
 
 from employee_api import __version__
 from employee_api.config import Settings
+from employee_api.errors import register_error_handlers
+from employee_api.routes import router
 from employee_db.database import make_engine, make_session_factory
 from employee_db.models import Base
 
@@ -54,6 +56,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {"name": "batch", "description": "Concurrent operations"},
         ],
     )
+
+    register_error_handlers(app)
+    app.include_router(router)
 
     @app.get("/", tags=["service"])
     async def root() -> dict[str, str]:
