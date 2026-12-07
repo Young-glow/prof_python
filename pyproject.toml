@@ -50,7 +50,7 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.coverage.run]
 branch = true
-source = ["employee_domain", "employee_importer"]
+source = ["employee_domain", "employee_importer", "employee_db"]
 omit = ["*/experiments.py"]
 
 [tool.coverage.report]

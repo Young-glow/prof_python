@@ -11,6 +11,7 @@ Variant 6 — "Employee accounting".
 | 4 | Professional OOP and the Python type system | `employee_domain` |
 | 5 | Error handling, files and serialization | `employee_importer` |
 | 6 | Automated testing with pytest | `tests/unit`, `tests/integration` |
+| 7 | Databases: SQLite, SQLAlchemy, Alembic | `employee_db` |
 
 ## Description
 
@@ -245,10 +246,45 @@ python -m pytest --cov --cov-branch --cov-report=term-missing --cov-report=html
 Coverage settings (`branch = true`, `fail_under = 80`) are in `pyproject.toml`;
 the HTML report is written to `htmlcov/index.html`.
 
+## Laboratory work 7: database persistence
+
+`employee_db` stores departments and employees in SQLite.
+
+```
+CLI (employee_db.main) -> EmployeeService (aggregates, transactions)
+    -> DepartmentRepository / EmployeeRepository (Repository Pattern)
+    -> SQLAlchemy ORM -> SQLite (employees.db)
+dbapi.py: plain sqlite3 + parameterized query (no ORM)
+```
+
+```
+departments                      employees
+-----------                      ---------
+id    INTEGER PK  <------+       id            INTEGER PK
+name  VARCHAR(50) UNIQUE |       name          VARCHAR(100) NOT NULL
+      CHECK not blank    |       position      VARCHAR(100) NOT NULL
+                         |       salary        NUMERIC(12,2) CHECK >= 0
+                         +-----  department_id INTEGER FK ON DELETE RESTRICT
+                                 hire_date     DATE (migration 0002)
+```
+
+```bash
+python -m pip install sqlalchemy alembic
+alembic upgrade head                        # create / update the schema
+alembic current                             # 0002 (head)
+python -m employee_db.main demo             # CRUD, constraints, transactions, aggregates
+python -m employee_db.main list --department IT
+python -m employee_db.main list --sort salary --desc --limit 3
+python -m employee_db.main stats            # COUNT/AVG/MAX/MIN/SUM, GROUP BY
+python -m employee_db.main dbapi IT         # DB-API parameterized query
+python -m employee_db.main sql "SELECT * FROM departments"
+python -m pytest tests/db -v                # integration tests on a separate test DB
+```
+
 ## Tests and checks
 
 ```bash
-python -m pytest          # 199 tests
+python -m pytest          # 238 tests
 python -m mypy src tests  # strict type checking
 python -m ruff check src tests
 ```
@@ -282,6 +318,7 @@ python -m ruff check src tests
   `files.py`, `experiments.py`, `main.py`; `config.yaml`, `data/staff.csv`.
 - `tests/test_employee_importer.py` — lab 5 tests.
 - `tests/conftest.py`, `tests/unit/`, `tests/integration/`, `experiments/lab6/` — lab 6.
+- `src/employee_db/`, `alembic.ini`, `migrations/`, `tests/db/` — lab 7.
 - `tests/test_employee_domain.py` — lab 4 tests.
 - `reports/` — laboratory work reports.
 
