@@ -111,16 +111,20 @@ jobs:
     name: Dependency audit (pip-audit)
     needs: [build]
     runs-on: ubuntu-latest
-    continue-on-error: true  # report only: new CVEs must not block the pipeline
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Audit installed dependencies
+      - name: Install the project in a fresh virtual environment
         run: |
-          python -m pip install pip-audit .
-          pip-audit --skip-editable
+          python -m venv /tmp/audit-env
+          /tmp/audit-env/bin/python -m pip install --upgrade pip setuptools
+          /tmp/audit-env/bin/python -m pip install pip-audit .
+      - name: Audit installed dependencies
+        # report only: a newly published CVE must not block the pipeline
+        continue-on-error: true
+        run: /tmp/audit-env/bin/pip-audit --skip-editable --desc
 
   docker:
     name: Docker build and smoke test
