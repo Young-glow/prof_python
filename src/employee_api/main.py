@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import json
 import logging
+import os
 import sys
 from typing import Any
 
@@ -14,6 +15,12 @@ import httpx
 from employee_api.external_api import DepartmentStatisticsClient, RetryPolicy
 
 BASE_URL = "http://127.0.0.1:8000"
+
+
+def _headers() -> dict[str, str]:
+    """Send the secret token (if the API requires one) taken from API_TOKEN."""
+    token = os.environ.get("API_TOKEN")
+    return {"X-API-Token": token} if token else {}
 
 
 def show(response: httpx.Response, body: Any = None) -> Any:
@@ -29,7 +36,9 @@ def show(response: httpx.Response, body: Any = None) -> Any:
 
 
 async def crud_demo(base_url: str) -> None:
-    async with httpx.AsyncClient(base_url=base_url, timeout=5.0) as client:
+    async with httpx.AsyncClient(
+        base_url=base_url, timeout=5.0, headers=_headers()
+    ) as client:
         show(await client.get("/"))
         departments = show(await client.get("/departments"))
         ids = {d["name"]: d["id"] for d in departments}
@@ -56,7 +65,9 @@ async def crud_demo(base_url: str) -> None:
 
 
 async def async_demo(base_url: str) -> None:
-    async with httpx.AsyncClient(base_url=base_url, timeout=5.0) as client:
+    async with httpx.AsyncClient(
+        base_url=base_url, timeout=5.0, headers=_headers()
+    ) as client:
         departments = (await client.get("/departments")).json()
         ids = [d["id"] for d in departments] + [999]
         print(f"\nDepartments to load: {ids}  (999 does not exist)")

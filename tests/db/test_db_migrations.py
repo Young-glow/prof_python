@@ -35,6 +35,7 @@ def columns(db_path: Path, table: str) -> list[str]:
 def test_upgrade_and_downgrade(alembic_config: Config, db_path: Path,
                                monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("EMPLOYEE_DB_URL", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     command.upgrade(alembic_config, "0001")
     assert "hire_date" not in columns(db_path, "employees")
 

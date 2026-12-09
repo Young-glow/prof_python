@@ -7,7 +7,10 @@ __pycache__/
 dist/
 build/
 *.egg-info/
+# secrets and local configuration (never commit them)
 .env
+.env.*
+!.env.example
 .mypy_cache/
 .ruff_cache/
 htmlcov/

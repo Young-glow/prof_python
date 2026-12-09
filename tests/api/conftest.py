@@ -29,6 +29,9 @@ SEED = [
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(
+        _env_file=None,
+        environment="test",
+        api_token=None,
         database_url=f"sqlite:///{(tmp_path / 'api.db').as_posix()}",
         base_url="http://test",
         request_timeout=1.0,

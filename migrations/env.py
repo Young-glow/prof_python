@@ -16,7 +16,7 @@ if config.config_file_name is not None and config.attributes.get(
 ):
     fileConfig(config.config_file_name)
 
-if url := os.environ.get("EMPLOYEE_DB_URL"):
+if url := os.environ.get("DATABASE_URL") or os.environ.get("EMPLOYEE_DB_URL"):
     config.set_main_option("sqlalchemy.url", url)
 
 target_metadata = Base.metadata

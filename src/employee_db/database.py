@@ -13,8 +13,12 @@ DEFAULT_DATABASE_URL = "sqlite:///employees.db"
 
 
 def database_url() -> str:
-    """URL from EMPLOYEE_DB_URL or the default SQLite file."""
-    return os.environ.get("EMPLOYEE_DB_URL", DEFAULT_DATABASE_URL)
+    """URL from DATABASE_URL (or the older EMPLOYEE_DB_URL) or the default file."""
+    return (
+        os.environ.get("DATABASE_URL")
+        or os.environ.get("EMPLOYEE_DB_URL")
+        or DEFAULT_DATABASE_URL
+    )
 
 
 def _enable_sqlite_foreign_keys(dbapi_connection: Any, _record: Any) -> None:

@@ -30,6 +30,7 @@ from employee_api.schemas import (
     PayrollSummary,
     TransferRequest,
 )
+from employee_api.security import WriteAccess
 from employee_db.models import Department, Employee
 from employee_db.repositories import DepartmentRepository
 
@@ -37,6 +38,7 @@ router = APIRouter()
 IdPath = Annotated[int, Path(gt=0, description="Resource identifier")]
 Responses = dict[int | str, dict[str, Any]]
 NOT_FOUND: Responses = {404: {"model": ErrorResponse, "description": "Not found"}}
+UNAUTHORIZED: Responses = {401: {"description": "Missing or invalid X-API-Token"}}
 CONFLICT: Responses = {409: {"model": ErrorResponse, "description": "Conflict"}}
 
 
@@ -88,7 +90,7 @@ async def get_employee(employee_id: IdPath, employees: EmployeesDep) -> Employee
 
 @router.post("/employees", response_model=EmployeeResponse,
              status_code=status.HTTP_201_CREATED, tags=["employees"],
-             responses=NOT_FOUND | CONFLICT)
+             responses=NOT_FOUND | CONFLICT | UNAUTHORIZED, dependencies=[WriteAccess])
 async def create_employee(
     data: EmployeeCreate, response: Response,
     employees: EmployeesDep, departments: DepartmentsDep,
@@ -100,7 +102,8 @@ async def create_employee(
 
 
 @router.patch("/employees/{employee_id}", response_model=EmployeeResponse,
-              tags=["employees"], responses=NOT_FOUND | CONFLICT)
+              tags=["employees"], responses=NOT_FOUND | CONFLICT | UNAUTHORIZED,
+              dependencies=[WriteAccess])
 async def update_employee(
     employee_id: IdPath, data: EmployeeUpdate,
     employees: EmployeesDep, departments: DepartmentsDep,
@@ -120,14 +123,16 @@ async def update_employee(
 
 
 @router.delete("/employees/{employee_id}", status_code=status.HTTP_204_NO_CONTENT,
-               tags=["employees"], responses=NOT_FOUND)
+               tags=["employees"], responses=NOT_FOUND | UNAUTHORIZED,
+               dependencies=[WriteAccess])
 async def delete_employee(employee_id: IdPath, employees: EmployeesDep) -> None:
     if not employees.delete(employee_id):
         raise NotFoundError(f"Employee {employee_id} not found")
 
 
 @router.post("/employees/transfer", response_model=list[EmployeeResponse],
-             tags=["employees"], responses=NOT_FOUND)
+             tags=["employees"], responses=NOT_FOUND | UNAUTHORIZED,
+             dependencies=[WriteAccess])
 async def transfer_employees(
     data: TransferRequest, service: ServiceDep
 ) -> list[Employee]:
@@ -144,7 +149,7 @@ async def list_departments(departments: DepartmentsDep) -> list[Department]:
 
 @router.post("/departments", response_model=DepartmentResponse,
              status_code=status.HTTP_201_CREATED, tags=["departments"],
-             responses=CONFLICT)
+             responses=CONFLICT | UNAUTHORIZED, dependencies=[WriteAccess])
 async def create_department(data: DepartmentCreate,
                             departments: DepartmentsDep) -> Department:
     return departments.add(data.name)
