@@ -1,7 +1,234 @@
 # Employee Manager
 
-Laboratory works for the course "Professional Python".
-Variant 6 — "Employee accounting".
+[![CI](https://github.com/Young-glow/prof_python/actions/workflows/ci.yml/badge.svg)](https://github.com/Young-glow/prof_python/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
+![Version](https://img.shields.io/badge/version-1.0.0-green)
+![License](https://img.shields.io/badge/license-MIT-lightgrey)
+
+Employee accounting system — laboratory works of the course "Professional Python",
+variant 6. An employee has a name, a position, a department and a salary.
+
+Version 1.0.0 is the production-oriented release (laboratory work 10): the project
+is packaged as a wheel and sdist, configured through environment variables, runs in
+a Docker container and is checked by a GitHub Actions CI pipeline.
+
+## Features
+
+- list of employees, search and filtering by department, position, name and salary;
+- average, maximum and minimum salary, payroll fund (total and by department);
+- change of position and salary, transfer to another department (transaction);
+- REST API (FastAPI) with validation, pagination, sorting and OpenAPI documentation;
+- SQLite database with SQLAlchemy ORM and Alembic migrations;
+- concurrent statistics of several departments (asyncio, HTTPX, retry, timeout);
+- optimized analytics (NumPy, caching) from the profiling experiments of lab 9;
+- `GET /health`, structured logging, secret token for write operations.
+
+## Architecture
+
+```
+Client (browser, curl, httpx)
+   │  HTTP + JSON
+   ▼
+FastAPI (employee_api)  ── /health, /docs, X-API-Token for write operations
+   │  Pydantic schemas (validation)
+   ▼
+Service layer (employee_db.services)  ── transactions
+   │
+   ▼
+Repositories (employee_db.repositories)  ── SQLAlchemy 2.0 ORM
+   │
+   ▼
+Database (SQLite file, Docker volume /app/data)  ── Alembic migrations
+```
+
+## Project structure
+
+```
+prof_python/
+├── .github/workflows/ci.yml   # CI: ruff, format, mypy, pytest, build, docker
+├── src/
+│   ├── employee_manager/      # lab 1: console application, package version
+│   ├── data_processor/        # lab 2
+│   ├── stream_processor/      # lab 3
+│   ├── employee_domain/       # lab 4
+│   ├── employee_importer/     # lab 5
+│   ├── employee_db/           # lab 7: models, repositories, services, database
+│   ├── employee_api/          # lab 8 + 10: api, routes, schemas, config, security,
+│   │                          #             logging_config, dependencies, main
+│   └── employee_perf/         # lab 9: profiling and optimization
+├── migrations/                # Alembic migrations
+├── tests/                     # pytest: unit, integration, db, api, perf
+├── benchmarks/                # lab 9 benchmark scripts and results
+├── reports/                   # laboratory work reports
+├── Dockerfile                 # multi-stage image, non-root user, HEALTHCHECK
+├── docker-compose.yml         # API + volume for the database
+├── .dockerignore
+├── .env.example               # all configuration variables, no real secrets
+├── pyproject.toml             # metadata, dependencies, tools
+├── alembic.ini
+├── CHANGELOG.md
+└── LICENSE
+```
+
+## Requirements
+
+- Python 3.11 or 3.12
+- Docker (optional, for the container)
+
+## Installation
+
+```bash
+git clone https://github.com/Young-glow/prof_python.git
+cd prof_python
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# Linux/macOS:
+source .venv/bin/activate
+
+python -m pip install -e ".[dev,plot]"
+```
+
+From the built wheel (no source code needed):
+
+```bash
+python -m pip install dist/employee_manager-1.0.0-py3-none-any.whl
+```
+
+## Configuration
+
+All settings are read from environment variables (and from a local `.env` file,
+which is ignored by Git and Docker). Copy the template and fill in the values:
+
+```bash
+cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(32))"   # value for API_TOKEN
+```
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `APP_ENV` (or `ENVIRONMENT`) | `development` | `development`, `test` or `production` |
+| `DATABASE_URL` | `sqlite:///employees.db` | SQLAlchemy URL of the database |
+| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
+| `API_TOKEN` | not set | secret for write operations (`X-API-Token` header); required in production, at least 16 characters |
+| `APP_NAME` | `Employee Manager API` | title of the API |
+| `DOCS_ENABLED` | `true` | `/docs`, `/redoc`, `/openapi.json` |
+| `EMPLOYEE_API_TIMEOUT`, `EMPLOYEE_API_RETRIES`, `EMPLOYEE_API_BACKOFF`, `EMPLOYEE_API_CONCURRENCY`, `EMPLOYEE_API_BATCH_TIMEOUT` | 3.0, 3, 0.2, 3, 10.0 | batch statistics client |
+
+Secrets (`API_TOKEN`, database passwords) are never stored in the source code,
+the README, the Dockerfile or Git: locally they are kept in `.env`, in Docker they
+are passed with `--env-file` / `-e`, in GitHub Actions they are GitHub Secrets.
+The settings mask the token in logs (`api_token: set`).
+
+In production the logs are JSON lines, in development they are readable text;
+every request is logged as `METHOD path -> status (time ms)`.
+
+## Run locally
+
+```bash
+alembic upgrade head                        # create / update the database
+python -m employee_db.main demo             # optional: demo data
+python -m employee_api.main serve           # http://127.0.0.1:8000/docs
+```
+
+Console application of lab 1: `python -m employee_manager.main` (or `employee-manager`).
+
+## Run in Docker
+
+```bash
+docker build -t employee-manager:1.0.0 .
+docker volume create employee-data
+docker run -d --name employee-manager -p 8000:8000 \
+    --env-file .env -e APP_ENV=production \
+    -v employee-data:/app/data employee-manager:1.0.0
+docker ps                                   # STATUS: Up ... (healthy)
+curl http://127.0.0.1:8000/health
+docker logs employee-manager                # JSON logs
+```
+
+or with Docker Compose: `docker compose up --build -d`.
+
+The image is built in two stages (wheels are built in the first stage, the runtime
+stage has no build tools), runs as the unprivileged user `app`, applies Alembic
+migrations on start and keeps the SQLite database in the volume `/app/data`.
+`HEALTHCHECK` calls `/health` every 30 seconds.
+
+## REST API
+
+Interactive documentation: `http://127.0.0.1:8000/docs` (Swagger UI),
+`/redoc`, schema `/openapi.json`. Write operations need the header
+`X-API-Token: <API_TOKEN>` when the token is configured.
+
+| Method | Path | Description | Status codes |
+| --- | --- | --- | --- |
+| GET | `/health` | service and database state | 200, 503 |
+| GET | `/employees` | list with `department_id`, `position`, `name`, `min_salary`, `max_salary`, `sort`, `order`, `limit`, `offset` | 200, 400, 422 |
+| GET | `/employees/{id}` | one employee | 200, 404 |
+| POST | `/employees` | add an employee | 201, 401, 404, 409, 422 |
+| PATCH | `/employees/{id}` | change position, salary, department | 200, 400, 401, 404, 409, 422 |
+| DELETE | `/employees/{id}` | delete | 204, 401, 404 |
+| POST | `/employees/transfer` | transfer several employees (transaction) | 200, 401, 404, 422 |
+| GET / POST | `/departments` | list / create departments | 200 / 201, 401, 409 |
+| GET | `/departments/{id}/employees` | employees of a department | 200, 404 |
+| GET | `/departments/{id}/statistics` | average, max, min salary, payroll | 200, 404 |
+| GET | `/statistics/payroll` | payroll fund and the highest paid employee | 200 |
+| POST | `/departments/statistics/batch` | statistics of several departments concurrently | 200, 422, 504 |
+
+```bash
+curl http://127.0.0.1:8000/health
+# {"status":"ok","version":"1.0.0","environment":"production","database":"ok"}
+curl -X POST http://127.0.0.1:8000/departments -H "Content-Type: application/json" \
+     -H "X-API-Token: $API_TOKEN" -d '{"name": "IT"}'
+curl "http://127.0.0.1:8000/employees?department_id=1&sort=salary&order=desc&limit=5"
+```
+
+## Tests and code quality
+
+```bash
+python -m pytest                         # 388 tests
+python -m pytest --cov --cov-branch      # coverage (threshold 80 %, CI: 90 %)
+python -m ruff check .                   # lint
+python -m ruff format --check .          # formatting
+python -m mypy src                       # strict type checking
+```
+
+## Packaging
+
+```bash
+python -m pip install build twine
+python -m build                          # dist/employee_manager-1.0.0-py3-none-any.whl
+                                         # dist/employee_manager-1.0.0.tar.gz
+python -m twine check dist/*
+```
+
+The version is defined once in `src/employee_manager/__init__.py` and follows
+[semantic versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`), see `CHANGELOG.md`.
+
+## CI/CD
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request
+to `main` and on version tags:
+
+| Job | What it does |
+| --- | --- |
+| Lint and format | `ruff check .`, `ruff format --check .` |
+| Type checking | `mypy src` (strict) |
+| Tests | `pytest` with coverage ≥ 90 % on Python 3.11 and 3.12, `coverage.xml` artifact |
+| Build | wheel + sdist, `twine check`, installation of the wheel in a clean venv, `dist` artifact |
+| Docker | `docker build`, container with `APP_ENV=production` and `API_TOKEN` from GitHub Secrets, health check, API smoke test, data kept in a volume after restart |
+| Dependency audit | `pip-audit` (report only) |
+
+A green pipeline means that every job finished successfully.
+
+## Demonstration scenario
+
+1. `pytest -v`, `ruff check .`, `mypy src` — tests and quality.
+2. `python -m build` — wheel and sdist in `dist/`.
+3. `docker build` and `docker run --env-file .env ...` — the container is `healthy`.
+4. `GET /health`, Swagger UI `/docs`, `POST /departments` without the token → 401, with the token → 201.
+5. GitHub → Actions — green CI pipeline.
+
+## Laboratory works
 
 | Lab | Topic | Package |
 | --- | --- | --- |
@@ -14,76 +241,9 @@ Variant 6 — "Employee accounting".
 | 7 | Databases: SQLite, SQLAlchemy, Alembic | `employee_db` |
 | 8 | Asynchronous REST API: FastAPI, Pydantic, HTTPX, asyncio | `employee_api` |
 | 9 | Parallelism, multiprocessing and optimization | `employee_perf`, `benchmarks/` |
+| 10 | Packaging, configuration, Docker, CI/CD | `pyproject.toml`, `Dockerfile`, `.github/` |
 
-## Description
-
-Console application for keeping records of employees
-(name, position, department, salary) and calculating
-salary statistics.
-
-Features:
-
-- list of employees;
-- search by department;
-- average salary;
-- employee with the maximum salary;
-- total payroll fund;
-- adding an employee from the keyboard with validation;
-- sorting by salary;
-- search by several criteria;
-- statistics (min / max / average / median, payroll by department).
-
-## Requirements
-
-Python 3.11+
-
-## Installation
-
-```bash
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# Linux/macOS:
-source .venv/bin/activate
-
-python -m pip install -e ".[dev]"
-```
-
-## Run
-
-Interactive menu:
-
-```bash
-python -m employee_manager.main
-```
-
-or
-
-```bash
-employee-manager
-```
-
-Demo mode (no input required):
-
-```bash
-python -m employee_manager.main --demo
-```
-
-## Example
-
-```
-Employee Manager (variant 6)
-
-1. Show all employees
-...
-Select command: 3
-
-Average salary: 43166.67 UAH
-Highest paid: Iryna Bondar, Team Lead (68000.00 UAH)
-Total payroll fund: 259000.00 UAH
-```
-
-## Laboratory work 2: data processor
+### Laboratory work 2: data processor
 
 Module for processing structured employee data: unique departments,
 grouping, average salary (total and by department), highest paid employee,
@@ -113,7 +273,7 @@ Sections: `structures`, `aggregation`, `search`, `functions`.
 | grouping | defaultdict | O(n) |
 | sorting | `sorted` | O(n log n) |
 
-## Laboratory work 3: stream processor
+### Laboratory work 3: stream processor
 
 Lazy streaming pipeline for a CSV file of employees
 (`employee_id,name,position,department,salary`):
@@ -144,7 +304,7 @@ python -m stream_processor.main --early              # early termination on 1 00
 Large test files are generated automatically into `data/generated/`
 (ignored by Git).
 
-## Laboratory work 4: typed OOP model
+### Laboratory work 4: typed OOP model
 
 Object model of employee accounting with a service layer.
 
@@ -183,7 +343,7 @@ python -m mypy examples/type_errors.py            # type-checking experiment (4 
 python -m mypy examples/type_errors_fixed.py      # after the corrections
 ```
 
-## Laboratory work 5: reliable import/export
+### Laboratory work 5: reliable import/export
 
 `employee_importer` reads employee records (`employee_id, name, position,
 department, salary`), validates them, filters by the minimum salary from
@@ -219,7 +379,7 @@ python -m employee_importer.main --experiment all         # strict, memory, chai
 Environment overrides: `EMPLOYEE_IMPORTER_MIN_SALARY`, `EMPLOYEE_IMPORTER_SKIP_INVALID`,
 `EMPLOYEE_IMPORTER_LOG_LEVEL`. Runtime folders `output/` and `logs/` are ignored by git.
 
-## Laboratory work 6: automated testing
+### Laboratory work 6: automated testing
 
 The test suite covers the employee accounting system of labs 4 and 5
 (`employee_domain`, `employee_importer`) plus the new async payroll service
@@ -248,7 +408,7 @@ python -m pytest --cov --cov-branch --cov-report=term-missing --cov-report=html
 Coverage settings (`branch = true`, `fail_under = 80`) are in `pyproject.toml`;
 the HTML report is written to `htmlcov/index.html`.
 
-## Laboratory work 7: database persistence
+### Laboratory work 7: database persistence
 
 `employee_db` stores departments and employees in SQLite.
 
@@ -283,7 +443,7 @@ python -m employee_db.main sql "SELECT * FROM departments"
 python -m pytest tests/db -v                # integration tests on a separate test DB
 ```
 
-## Laboratory work 8: asynchronous REST API
+### Laboratory work 8: asynchronous REST API
 
 ```
 HTTP client (browser, curl, httpx) --JSON--> FastAPI (employee_api.api)
@@ -320,7 +480,7 @@ Settings (environment): `EMPLOYEE_API_TIMEOUT`, `EMPLOYEE_API_RETRIES`,
 `EMPLOYEE_API_BACKOFF`, `EMPLOYEE_API_CONCURRENCY`, `EMPLOYEE_API_BATCH_TIMEOUT`,
 `EMPLOYEE_API_STATS_DELAY` (simulated latency of the statistics report).
 
-## Laboratory work 9: profiling and optimization
+### Laboratory work 9: profiling and optimization
 
 The payroll report (statistics, department statistics, rating and a 5-year
 employer cost forecast) is built on a synthetic dataset of 10 000 - 1 000 000
@@ -365,50 +525,8 @@ python benchmarks/run_all.py                 # everything -> benchmarks/results/
 python -m pytest tests/perf -v
 ```
 
-## Tests and checks
-
-```bash
-python -m pytest          # 367 tests
-python -m mypy src tests  # strict type checking
-python -m ruff check src tests
-```
-
-## Project structure
-
-- `src/employee_manager/models.py` — data model `Employee` (dataclass with validation).
-- `src/employee_manager/services.py` — business logic.
-- `src/employee_manager/config.py` — configuration constants.
-- `src/employee_manager/exceptions.py` — custom exceptions.
-- `src/employee_manager/main.py` — application entry point, console menu.
-- `tests/test_services.py` — tests.
-- `src/data_processor/data.py` — input data (lab 2).
-- `src/data_processor/decorators.py` — decorators `measure_time`, `log_operation`.
-- `src/data_processor/processors.py` — search, filtering, grouping, closures.
-- `src/data_processor/analytics.py` — aggregation, sorting, summary, pipeline.
-- `src/data_processor/benchmark.py` — list vs dict search benchmark.
-- `src/data_processor/main.py` — lab 2 entry point.
-- `tests/test_data_processor.py` — lab 2 tests.
-- `data/employees.csv` — sample input for lab 3 (with invalid records).
-- `src/stream_processor/` — lab 3: `readers.py`, `parsers.py`, `filters.py`,
-  `transformations.py`, `batches.py`, `analytics.py`, `export.py`,
-  `iterators.py`, `pipeline.py`, `generate.py`, `experiment.py`, `main.py`.
-- `tests/test_stream_processor.py` — lab 3 tests.
-- `src/employee_domain/` — lab 4: `value_objects.py`, `exceptions.py`, `models.py`,
-  `protocols.py`, `policies.py`, `repositories.py`, `generics.py`, `dto.py`,
-  `adapters.py`, `services.py`, `container.py`, `experiments.py`, `seed.py`, `main.py`.
-- `examples/` — lab 4 type-checking experiment.
-- `src/employee_importer/` — lab 5: `exceptions.py`, `models.py`, `config.py`,
-  `logging_config.py`, `readers.py`, `validators.py`, `services.py`, `exporters.py`,
-  `files.py`, `experiments.py`, `main.py`; `config.yaml`, `data/staff.csv`.
-- `tests/test_employee_importer.py` — lab 5 tests.
-- `tests/conftest.py`, `tests/unit/`, `tests/integration/`, `experiments/lab6/` — lab 6.
-- `src/employee_db/`, `alembic.ini`, `migrations/`, `tests/db/` — lab 7.
-- `src/employee_api/`, `tests/api/` — lab 8.
-- `src/employee_perf/`, `benchmarks/`, `tests/perf/` — lab 9.
-- `tests/test_employee_domain.py` — lab 4 tests.
-- `reports/` — laboratory work reports.
-
 ## Author
 
 Student: Anastasiia Zhmurko
 Group: FeP-32
+License: MIT
