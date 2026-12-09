@@ -97,7 +97,7 @@ async def async_demo(base_url: str) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Lab 8: employee REST API")
+    parser = argparse.ArgumentParser(description="Employee Manager REST API")
     sub = parser.add_subparsers(dest="command", required=True)
     serve = sub.add_parser("serve", help="run the API with uvicorn")
     serve.add_argument("--host", default="127.0.0.1")

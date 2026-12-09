@@ -1,3 +1,5 @@
-"""Laboratory work 8: asynchronous REST API of the employee accounting system."""
+"""REST API of the employee accounting system (FastAPI, laboratory works 8 and 10)."""
 
-__version__ = "0.8.0"
+from employee_manager import __version__
+
+__all__ = ["__version__"]

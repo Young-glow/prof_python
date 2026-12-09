@@ -1,0 +1,8 @@
+# Files of the source distribution (sdist) in addition to the packages in src/
+include LICENSE README.md CHANGELOG.md .env.example alembic.ini
+recursive-include migrations *.py *.mako
+recursive-include src py.typed
+prune tests
+prune benchmarks
+prune reports
+global-exclude __pycache__ *.py[cod] *.db
