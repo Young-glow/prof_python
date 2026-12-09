@@ -368,7 +368,7 @@ python -m pytest tests/perf -v
 ## Tests and checks
 
 ```bash
-python -m pytest          # 365 tests
+python -m pytest          # 367 tests
 python -m mypy src tests  # strict type checking
 python -m ruff check src tests
 ```

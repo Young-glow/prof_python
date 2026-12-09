@@ -1,0 +1,5 @@
+experiment,method,dataset,workers,runs,mean_s,median_s,stdev_s,peak_mb,speedup
+"import, latency 0 ms/file",Sequential I/O,100000,1,0.347382 0.363188 0.355323 0.352543 0.356262,0.354940,0.355323,0.005762,,1.00
+"import, latency 0 ms/file",ThreadPoolExecutor,100000,8,0.400850 0.405058 0.389284 0.336825 0.385494,0.383502,0.389284,0.027303,,0.93
+"import, latency 50 ms/file",Sequential I/O,100000,1,1.225301 1.140484 1.180291 1.205046 1.188142,1.187853,1.188142,0.031619,,1.00
+"import, latency 50 ms/file",ThreadPoolExecutor,100000,8,0.442707 0.471458 0.464099 0.399006 0.471197,0.449694,0.464099,0.030666,,2.64
