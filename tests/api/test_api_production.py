@@ -14,6 +14,8 @@ from employee_api import __version__
 from employee_api.api import create_app
 from employee_api.config import Settings
 from employee_api.logging_config import JsonFormatter, configure_logging
+from employee_api.main import _headers as cli_headers
+from employee_api.main import main as cli_main
 
 TOKEN = "test-token-0123456789abcdef"
 NEW_EMPLOYEE = {
@@ -116,7 +118,34 @@ def test_secret_is_never_printed(clean_env: pytest.MonkeyPatch) -> None:
     assert TOKEN not in repr(settings)
     assert TOKEN not in str(settings.model_dump())
     assert settings.safe_summary()["api_token"] == "set"
-    assert settings.safe_summary()["database"] == "sqlite"
+    assert settings.safe_summary()["database_url"] == "sqlite:///employees.db"
+    with_password = Settings(
+        _env_file=None, database_url="postgresql://staff:p4ssw0rd@db:5432/employees"
+    )
+    assert "p4ssw0rd" not in str(with_password.safe_summary())
+    assert with_password.safe_summary()["database_url"].endswith("@db:5432/employees")
+
+
+def test_config_command(
+    clean_env: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    clean_env.chdir(tmp_path)  # no .env file here
+    assert cli_main(["config"]) == 0
+    out = capsys.readouterr().out
+    assert "environment  = development" in out and "api_token    = not set" in out
+    clean_env.setenv("APP_ENV", "production")
+    assert cli_main(["config"]) == 2
+    assert "API_TOKEN of at least 16 characters" in capsys.readouterr().out
+    clean_env.setenv("API_TOKEN", TOKEN)
+    assert cli_main(["config"]) == 0
+    out = capsys.readouterr().out
+    assert "api_token    = set" in out and TOKEN not in out
+
+
+def test_demo_client_sends_token(clean_env: pytest.MonkeyPatch) -> None:
+    assert cli_headers() == {}
+    clean_env.setenv("API_TOKEN", TOKEN)
+    assert cli_headers() == {"X-API-Token": TOKEN}
 
 
 def test_health(client: TestClient) -> None:

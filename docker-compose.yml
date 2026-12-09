@@ -1,0 +1,18 @@
+# docker compose up --build -d   (needs a local .env with API_TOKEN, see .env.example)
+services:
+  api:
+    build: .
+    image: employee-manager:1.0.0
+    container_name: employee-manager
+    env_file: .env
+    environment:
+      APP_ENV: production
+      DATABASE_URL: sqlite:////app/data/employees.db
+    ports:
+      - "8000:8000"
+    volumes:
+      - employee-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  employee-data:

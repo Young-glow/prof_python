@@ -20,6 +20,7 @@ from typing import Literal
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 Environment = Literal["development", "test", "production"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
@@ -99,7 +100,9 @@ class Settings(BaseSettings):
         return {
             "app_name": self.app_name,
             "environment": self.environment,
-            "database": self.database_url.split("://", 1)[0],
+            "database_url": make_url(self.database_url).render_as_string(
+                hide_password=True
+            ),
             "log_level": self.log_level,
             "api_token": "set" if self.api_token else "not set",
         }

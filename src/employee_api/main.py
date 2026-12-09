@@ -96,9 +96,30 @@ async def async_demo(base_url: str) -> None:
               f"max parallel={batch['max_concurrent_requests']}")
 
 
+def show_config() -> int:
+    """Print the effective configuration (secrets masked) or what is wrong."""
+    from pydantic import ValidationError
+
+    from employee_api import __version__
+    from employee_api.config import Settings
+
+    try:
+        settings = Settings()
+    except ValidationError as error:
+        print("Invalid configuration:")
+        for problem in error.errors():
+            print(f"  - {problem['msg']}")
+        return 2
+    print(f"Employee Manager {__version__} configuration")
+    for key, value in settings.safe_summary().items():
+        print(f"  {key:<12} = {value}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Employee Manager REST API")
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("config", help="show the configuration from the environment")
     serve = sub.add_parser("serve", help="run the API with uvicorn")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -106,6 +127,8 @@ def main(argv: list[str] | None = None) -> int:
         demo = sub.add_parser(name)
         demo.add_argument("--base-url", default=BASE_URL)
     args = parser.parse_args(argv)
+    if args.command == "config":
+        return show_config()
     if args.command == "serve":
         import uvicorn
 
