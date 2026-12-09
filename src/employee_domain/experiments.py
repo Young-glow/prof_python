@@ -40,9 +40,7 @@ def run_di_experiment() -> None:
     print("  -> to test it we can only look at the console output.")
 
     print("Variant B (Notifier injected):")
-    PayrollNotifierB(ConsoleNotifier()).payroll_ready(
-        "accounting@company.ua", 419160
-    )
+    PayrollNotifierB(ConsoleNotifier()).payroll_ready("accounting@company.ua", 419160)
     fake = MemoryNotifier()
     PayrollNotifierB(fake).payroll_ready("accounting@company.ua", 419160)
     print(f"  -> with MemoryNotifier the message is captured: {fake.messages}")

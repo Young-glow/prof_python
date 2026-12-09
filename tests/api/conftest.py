@@ -50,9 +50,15 @@ def seed(app: FastAPI) -> None:
         employees = EmployeeRepository(session)
         ids = {name: departments.add(name).id for name in ("IT", "Finance", "HR")}
         for name, position, dep, salary in SEED:
-            employees.add(Employee(name=name, position=position, salary=salary,
-                                   department_id=ids[dep],
-                                   hire_date=date(2024, 1, 15)))
+            employees.add(
+                Employee(
+                    name=name,
+                    position=position,
+                    salary=salary,
+                    department_id=ids[dep],
+                    hire_date=date(2024, 1, 15),
+                )
+            )
 
 
 @pytest.fixture
@@ -77,6 +83,7 @@ async def async_client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
     async with app.router.lifespan_context(app):
         seed(app)
         transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport,
-                                     base_url="http://test") as client:
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test"
+        ) as client:
             yield client

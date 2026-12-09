@@ -41,12 +41,16 @@ def title(text: str) -> None:
 
 
 def print_employees(employees: list[Employee]) -> None:
-    print(f"{'ID':>3}  {'Name':<18} {'Position':<21} {'Department':<10} "
-          f"{'Salary':>10}  Hire date")
+    print(
+        f"{'ID':>3}  {'Name':<18} {'Position':<21} {'Department':<10} "
+        f"{'Salary':>10}  Hire date"
+    )
     for e in employees:
         hired = e.hire_date.isoformat() if e.hire_date else "-"
-        print(f"{e.id:>3}  {e.name:<18} {e.position:<21} {e.department.name:<10} "
-              f"{money(e.salary):>10}  {hired}")
+        print(
+            f"{e.id:>3}  {e.name:<18} {e.position:<21} {e.department.name:<10} "
+            f"{money(e.salary):>10}  {hired}"
+        )
 
 
 def seed(session: Session) -> None:
@@ -58,8 +62,15 @@ def seed(session: Session) -> None:
     employees = EmployeeRepository(session)
     for name, position, department, salary, hired in SEED:
         dep = departments.get_or_create(department)
-        employees.add(Employee(name=name, position=position, salary=salary,
-                               department_id=dep.id, hire_date=hired))
+        employees.add(
+            Employee(
+                name=name,
+                position=position,
+                salary=salary,
+                department_id=dep.id,
+                hire_date=hired,
+            )
+        )
 
 
 def demo(session: Session, db_path: Path) -> None:
@@ -73,9 +84,15 @@ def demo(session: Session, db_path: Path) -> None:
 
     title("CREATE")
     hr = departments.get_or_create("HR")
-    new = employees.add(Employee(name="Olena Kravets", position="Recruiter",
-                                 salary=30_000, department_id=hr.id,
-                                 hire_date=date(2026, 12, 7)))
+    new = employees.add(
+        Employee(
+            name="Olena Kravets",
+            position="Recruiter",
+            salary=30_000,
+            department_id=hr.id,
+            hire_date=date(2026, 12, 7),
+        )
+    )
     print("added:", new)
 
     title("READ")
@@ -107,7 +124,9 @@ def demo(session: Session, db_path: Path) -> None:
             print("rejected:", error)
 
     title("DELETE")
-    print("delete:", employees.delete(new.id), "| get_by_id:", employees.get_by_id(new.id))
+    print(
+        "delete:", employees.delete(new.id), "| get_by_id:", employees.get_by_id(new.id)
+    )
 
     title("Transaction 1: transfer employees (commit)")
     it = departments.get_or_create("IT")
@@ -142,16 +161,20 @@ def demo(session: Session, db_path: Path) -> None:
 def show_stats(service: EmployeeService) -> None:
     title("Aggregates: COUNT, AVG, MAX, MIN, SUM")
     stats = service.payroll_stats()
-    print(f"employees={stats.employees}  average={money(stats.average)}  "
-          f"max={money(stats.maximum)}  min={money(stats.minimum)}  "
-          f"payroll={money(stats.total)}")
+    print(
+        f"employees={stats.employees}  average={money(stats.average)}  "
+        f"max={money(stats.maximum)}  min={money(stats.minimum)}  "
+        f"payroll={money(stats.total)}"
+    )
     best = service.highest_paid()
     print("highest paid:", best.name if best else "-")
     title("GROUP BY department (LEFT JOIN)")
     print(f"{'Department':<10} {'Staff':>5} {'Average':>11} {'Payroll':>12}")
     for row in service.stats_by_department():
-        print(f"{row.department:<10} {row.employees:>5} {money(row.average):>11} "
-              f"{money(row.total):>12}")
+        print(
+            f"{row.department:<10} {row.employees:>5} {money(row.average):>11} "
+            f"{money(row.total):>12}"
+        )
 
 
 def show_dbapi(db_path: Path, department: str) -> None:
@@ -167,7 +190,9 @@ def show_dbapi(db_path: Path, department: str) -> None:
 
 def show_sql(db_path: Path, sql: str) -> None:
     columns, rows = dbapi.run_select(db_path, sql)
-    widths = [max([len(c)] + [len(str(r[i])) for r in rows]) for i, c in enumerate(columns)]
+    widths = [
+        max([len(c)] + [len(str(r[i])) for r in rows]) for i, c in enumerate(columns)
+    ]
     print(" | ".join(c.ljust(w) for c, w in zip(columns, widths, strict=True)))
     print("-+-".join("-" * w for w in widths))
     for row in rows:
@@ -196,8 +221,10 @@ def main(argv: list[str] | None = None) -> int:
     engine = make_engine(f"sqlite:///{args.db.as_posix()}")
     try:
         if not inspect(engine).has_table("employees"):
-            print(f"Database {args.db} has no tables. Run: alembic upgrade head",
-                  file=sys.stderr)
+            print(
+                f"Database {args.db} has no tables. Run: alembic upgrade head",
+                file=sys.stderr,
+            )
             return 1
         with make_session_factory(engine)() as session:
             repository = EmployeeRepository(session)
@@ -207,10 +234,14 @@ def main(argv: list[str] | None = None) -> int:
                 if args.department:
                     print_employees(repository.find_by_department_name(args.department))
                 else:
-                    print_employees(repository.get_all(
-                        order_by=args.sort, descending=args.desc,
-                        limit=args.limit, offset=args.offset,
-                    ))
+                    print_employees(
+                        repository.get_all(
+                            order_by=args.sort,
+                            descending=args.desc,
+                            limit=args.limit,
+                            offset=args.offset,
+                        )
+                    )
             elif args.command == "stats":
                 show_stats(EmployeeService(session))
     finally:

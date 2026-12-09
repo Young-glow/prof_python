@@ -55,8 +55,14 @@ def test_error_report_has_no_salary_column(tmp_path: Path) -> None:
     assert write_error_report(records, tmp_path / "errors.csv") == 1
     with (tmp_path / "errors.csv").open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
-    assert rows == [{"line": "5", "employee_id": "9", "field": "salary",
-                     "error": "Salary must be >= 0"}]
+    assert rows == [
+        {
+            "line": "5",
+            "employee_id": "9",
+            "field": "salary",
+            "error": "Salary must be >= 0",
+        }
+    ]
 
 
 def test_unknown_export_format() -> None:

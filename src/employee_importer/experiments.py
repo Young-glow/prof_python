@@ -63,13 +63,15 @@ def generate_csv(
         writer = csv.writer(file)
         writer.writerow(FIELDS)
         for number in range(1, valid + 1):
-            writer.writerow([
-                number,
-                f"{rng.choice(FIRST)} {rng.choice(LAST)}",
-                rng.choice(POSITIONS),
-                rng.choice(DEPARTMENTS),
-                rng.randrange(20_000, 90_000, 500),
-            ])
+            writer.writerow(
+                [
+                    number,
+                    f"{rng.choice(FIRST)} {rng.choice(LAST)}",
+                    rng.choice(POSITIONS),
+                    rng.choice(DEPARTMENTS),
+                    rng.randrange(20_000, 90_000, 500),
+                ]
+            )
             if step and number % step == step // 2 and bad < invalid_rows:
                 writer.writerow(BAD_ROWS[bad % len(BAD_ROWS)])
                 bad += 1
@@ -82,8 +84,11 @@ def _run_policy(path: Path, policy: ValidationPolicy, output: Path) -> dict[str,
     outcome = "completed (exit code 0)"
     try:
         employees = import_employees(
-            CsvImporter(), path, allowed_departments=ALLOWED,
-            policy=policy, statistics=stats,
+            CsvImporter(),
+            path,
+            allowed_departments=ALLOWED,
+            policy=policy,
+            statistics=stats,
         )
         stats.exported = JsonExporter().export(
             filter_by_min_salary(employees, 0, stats), output
@@ -104,8 +109,12 @@ def experiment_strict_vs_tolerant() -> None:
         }
     logging.getLogger("employee_importer").setLevel(logging.NOTSET)
     print(f"{'Parameter':<22}{'Strict':>14}{'Tolerant':>14}")
-    for label, attr in (("Processed records", "total"), ("Valid", "valid"),
-                        ("Invalid", "invalid"), ("Exported", "exported")):
+    for label, attr in (
+        ("Processed records", "total"),
+        ("Valid", "valid"),
+        ("Invalid", "invalid"),
+        ("Exported", "exported"),
+    ):
         values = [getattr(r["stats"], attr) for r in results.values()]
         print(f"{label:<22}{values[0]:>14}{values[1]:>14}")
     created = ["yes" if r["file"] else "no" for r in results.values()]
@@ -145,8 +154,10 @@ def _measure(action: Callable[[Path], int], path: Path) -> tuple[float, float, i
 
 def experiment_memory(sizes: tuple[int, ...] = (10_000, 100_000, 500_000)) -> None:
     title("Experiment 2: streaming vs eager import (tracemalloc)")
-    print(f"{'Records':>9} {'Eager s':>9} {'Stream s':>9} "
-          f"{'Eager peak MB':>14} {'Stream peak MB':>15} {'RAM ratio':>10}")
+    print(
+        f"{'Records':>9} {'Eager s':>9} {'Stream s':>9} "
+        f"{'Eager peak MB':>14} {'Stream peak MB':>15} {'RAM ratio':>10}"
+    )
     for size in sizes:
         path = GENERATED / f"employees_{size}.csv"
         if not path.exists():
@@ -154,8 +165,10 @@ def experiment_memory(sizes: tuple[int, ...] = (10_000, 100_000, 500_000)) -> No
         eager = _measure(count_eager, path)
         stream = _measure(count_streaming, path)
         assert eager[2] == stream[2] == size
-        print(f"{size:>9,} {eager[0]:>9.3f} {stream[0]:>9.3f} "
-              f"{eager[1]:>14.2f} {stream[1]:>15.3f} {eager[1] / stream[1]:>9.0f}x")
+        print(
+            f"{size:>9,} {eager[0]:>9.3f} {stream[0]:>9.3f} "
+            f"{eager[1]:>14.2f} {stream[1]:>15.3f} {eager[1] / stream[1]:>9.0f}x"
+        )
     print("The generator was fully consumed (sum over all rows) in each case.")
 
 
@@ -171,12 +184,23 @@ def experiment_chaining() -> None:
     )
     logging.getLogger("employee_importer").setLevel(logging.CRITICAL)
     try:
-        list(import_employees(CsvImporter(), path, allowed_departments=ALLOWED,
-                              policy=StrictPolicy(), statistics=ImportStatistics()))
+        list(
+            import_employees(
+                CsvImporter(),
+                path,
+                allowed_departments=ALLOWED,
+                policy=StrictPolicy(),
+                statistics=ImportStatistics(),
+            )
+        )
     except RecordValidationError as error:
         traceback.print_exception(error, file=sys.stdout, limit=1)
-        print("Chain:", " -> ".join(
-            type(e).__name__ for e in (error.__cause__, error) if e is not None))
+        print(
+            "Chain:",
+            " -> ".join(
+                type(e).__name__ for e in (error.__cause__, error) if e is not None
+            ),
+        )
         print("error.field =", error.field, "| error.line_number =", error.line_number)
     finally:
         logging.getLogger("employee_importer").setLevel(logging.NOTSET)
@@ -190,8 +214,10 @@ def _digest(path: Path) -> str:
 def experiment_atomic() -> None:
     title("Experiment 4: atomic output")
     target = GENERATED / "atomic_employees.json"
-    good = [Employee(1, "Anna Koval", "Python Developer", "IT", 52000.0),
-            Employee(3, "Iryna Bondar", "Team Lead", "IT", 68000.0)]
+    good = [
+        Employee(1, "Anna Koval", "Python Developer", "IT", 52000.0),
+        Employee(3, "Iryna Bondar", "Team Lead", "IT", 68000.0),
+    ]
     JsonExporter().export(good, target)
     before = _digest(target)
     print(f"1) valid output written: {target.name}, sha256={before}")
@@ -207,8 +233,10 @@ def experiment_atomic() -> None:
         print(f"2) export failed: {type(error).__name__}: {error}")
         print(f"   caused by: {type(error.__cause__).__name__}: {error.__cause__}")
     tmp_exists = target.with_suffix(".json.tmp").exists()
-    print(f"3) previous output intact: {_digest(target) == before} "
-          f"(sha256={_digest(target)})")
+    print(
+        f"3) previous output intact: {_digest(target) == before} "
+        f"(sha256={_digest(target)})"
+    )
     print(f"4) temporary file removed: {not tmp_exists}")
     print("5) application continues -> controlled shutdown, no partial JSON")
 
@@ -231,8 +259,13 @@ def experiment_config() -> None:
     cases: list[tuple[str, str | None, bool]] = [
         ("1. config.yaml is missing", None, True),
         ("2. invalid YAML syntax", "version: 1\ninput: [path: data", True),
-        ("3. no 'input' key", GOOD_CONFIG.split("input:")[0]
-         + "output:" + GOOD_CONFIG.split("output:")[1], True),
+        (
+            "3. no 'input' key",
+            GOOD_CONFIG.split("input:")[0]
+            + "output:"
+            + GOOD_CONFIG.split("output:")[1],
+            True,
+        ),
         ("4. minimum_salary = -100", GOOD_CONFIG.replace("MIN", "-100"), True),
         ("5. input file is missing", GOOD_CONFIG.replace("MIN", "0"), False),
         ("6. output dir does not exist", GOOD_CONFIG.replace("MIN", "0"), True),
@@ -252,14 +285,17 @@ def experiment_config() -> None:
                 cause = type(error.__cause__).__name__ if error.__cause__ else "-"
                 message = str(error).replace(str(folder.resolve()), "<tmp>")
                 message = message.replace(str(folder), "<tmp>")
-                print(f"{name:<31} -> {type(error).__name__}: {message} "
-                      f"[cause: {cause}]")
+                print(
+                    f"{name:<31} -> {type(error).__name__}: {message} [cause: {cause}]"
+                )
             else:
                 exists = loaded.output.path.parent.exists()
                 print(f"{name:<31} -> OK: config valid, output dir exists={exists}")
                 JsonExporter().export([], loaded.output.path)
-                print(f"{'':<31}    AtomicWriter created it, after export: "
-                      f"exists={loaded.output.path.parent.exists()}")
+                print(
+                    f"{'':<31}    AtomicWriter created it, after export: "
+                    f"exists={loaded.output.path.parent.exists()}"
+                )
 
 
 EXPERIMENTS: dict[str, Callable[[], None]] = {

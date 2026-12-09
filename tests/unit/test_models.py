@@ -29,8 +29,11 @@ def test_abstract_employee_cannot_be_created() -> None:
 
 @pytest.mark.parametrize(
     "salary",
-    [pytest.param(8_000, id="minimum"), pytest.param(8_000.01, id="just-above"),
-     pytest.param(250_000, id="large")],
+    [
+        pytest.param(8_000, id="minimum"),
+        pytest.param(8_000.01, id="just-above"),
+        pytest.param(250_000, id="large"),
+    ],
 )
 def test_salary_on_and_above_minimum_is_accepted(
     employee_factory: EmployeeFactory, salary: float
@@ -40,8 +43,11 @@ def test_salary_on_and_above_minimum_is_accepted(
 
 @pytest.mark.parametrize(
     "salary",
-    [pytest.param(7_999.99, id="just-below"), pytest.param(0, id="zero"),
-     pytest.param(100, id="tiny")],
+    [
+        pytest.param(7_999.99, id="just-below"),
+        pytest.param(0, id="zero"),
+        pytest.param(100, id="tiny"),
+    ],
 )
 def test_salary_below_minimum_raises_validation_error(
     employee_factory: EmployeeFactory, salary: float

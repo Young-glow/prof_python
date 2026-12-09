@@ -21,20 +21,28 @@ pytestmark = pytest.mark.integration
 
 
 def to_domain(record_id: int, name: str, salary: float) -> Employee:
-    return Developer(record_id, name, Email(f"user{record_id}@company.ua"),
-                     Money(salary))
+    return Developer(
+        record_id, name, Email(f"user{record_id}@company.ua"), Money(salary)
+    )
 
 
 @pytest.mark.asyncio
 async def test_employee_payroll_report_flow(staff_csv: Path, tmp_path: Path) -> None:
     # 1. real import: CSV -> validation -> filter
     stats = ImportStatistics()
-    imported = list(filter_by_min_salary(
-        import_employees(CsvImporter(), staff_csv,
-                         allowed_departments={"IT", "Finance", "HR", "Sales"},
-                         policy=TolerantPolicy(), statistics=stats),
-        30_000, stats,
-    ))
+    imported = list(
+        filter_by_min_salary(
+            import_employees(
+                CsvImporter(),
+                staff_csv,
+                allowed_departments={"IT", "Finance", "HR", "Sales"},
+                policy=TolerantPolicy(),
+                statistics=stats,
+            ),
+            30_000,
+            stats,
+        )
+    )
     assert len(imported) == 3
 
     # 2. domain model: departments with real employees
@@ -65,7 +73,8 @@ async def test_employee_payroll_report_flow(staff_csv: Path, tmp_path: Path) -> 
     )
     report = json.loads(report_file.read_text(encoding="utf-8"))
     assert [(r["department"], r["employees"]) for r in report] == [
-        ("IT", 2), ("Finance", 1)
+        ("IT", 2),
+        ("Finance", 1),
     ]
     assert report[0]["payroll"] == pytest.approx(120_000)
     assert report[1]["max_pay"] == pytest.approx(31_000)

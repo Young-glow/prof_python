@@ -57,7 +57,11 @@ def test_full_import_export_run(
     summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
     assert summary["finished_at"] == "2026-11-26T09:00:00"
     assert summary["statistics"] == {
-        "total": 6, "valid": 4, "invalid": 2, "filtered_out": 1, "exported": 3,
+        "total": 6,
+        "valid": 4,
+        "invalid": 2,
+        "filtered_out": 1,
+        "exported": 3,
         "errors_by_field": {"name": 1, "employee_id": 1},
     }
     log = (config.parent / "logs" / "importer.log").read_text(encoding="utf-8")
@@ -95,12 +99,27 @@ def test_missing_configuration_returns_error_code(
 
 
 RECORDS = [
-    {"employee_id": 1, "name": "Anna Koval", "position": "Dev", "department": "IT",
-     "salary": 52000},
-    {"employee_id": 2, "name": "", "position": "Dev", "department": "IT",
-     "salary": 40000},
-    {"employee_id": 3, "name": "Iryna Bondar", "position": "Lead",
-     "department": "IT", "salary": 68000},
+    {
+        "employee_id": 1,
+        "name": "Anna Koval",
+        "position": "Dev",
+        "department": "IT",
+        "salary": 52000,
+    },
+    {
+        "employee_id": 2,
+        "name": "",
+        "position": "Dev",
+        "department": "IT",
+        "salary": 40000,
+    },
+    {
+        "employee_id": 3,
+        "name": "Iryna Bondar",
+        "position": "Lead",
+        "department": "IT",
+        "salary": 68000,
+    },
 ]
 
 
@@ -117,9 +136,15 @@ def test_other_input_formats_give_same_result(tmp_path: Path, suffix: str) -> No
     else:
         path.write_text(yaml.safe_dump(RECORDS), encoding="utf-8")
     stats = ImportStatistics()
-    employees = list(import_employees(get_importer(path), path,
-                                      allowed_departments=ALLOWED,
-                                      policy=TolerantPolicy(), statistics=stats))
+    employees = list(
+        import_employees(
+            get_importer(path),
+            path,
+            allowed_departments=ALLOWED,
+            policy=TolerantPolicy(),
+            statistics=stats,
+        )
+    )
     assert [e.employee_id for e in employees] == [1, 3]
     assert (stats.valid, stats.invalid) == (2, 1)
 
@@ -135,8 +160,9 @@ def test_other_input_formats_give_same_result(tmp_path: Path, suffix: str) -> No
         ("empty.csv", "", "CSV file is empty"),
     ],
 )
-def test_malformed_input_files(tmp_path: Path, name: str, content: str,
-                               message: str) -> None:
+def test_malformed_input_files(
+    tmp_path: Path, name: str, content: str, message: str
+) -> None:
     path = tmp_path / name
     path.write_text(content, encoding="utf-8")
     with pytest.raises(DataImportError, match=message):

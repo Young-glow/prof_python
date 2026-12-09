@@ -14,5 +14,5 @@ def test_report_is_written_only_to_tmp_path(tmp_path: Path) -> None:
     target.write_text(JsonReportExporter().export([]), encoding="utf-8")
     print(f"\n  tmp_path = {tmp_path}")
     assert json.loads(target.read_text(encoding="utf-8")) == []
-    assert list(tmp_path.iterdir()) == [target]           # empty before the test
+    assert list(tmp_path.iterdir()) == [target]  # empty before the test
     assert sorted(p.name for p in ROOT.iterdir()) == before  # repo untouched

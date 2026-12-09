@@ -24,8 +24,9 @@ def make_container(policy: BonusPolicy | None = None) -> Container:
     service = container.employee_service()
     by_name = {name: dep_id for dep_id, name in DEPARTMENTS.items()}
     for payload in PAYLOADS:
-        result = service.hire(employee_from_payload(payload),
-                              by_name[payload["department"]])
+        result = service.hire(
+            employee_from_payload(payload), by_name[payload["department"]]
+        )
         assert result.success
     return container
 
@@ -52,8 +53,9 @@ def test_salary_property_validates() -> None:
 
 def test_inheritance_and_polymorphism() -> None:
     manager = Manager(2, "Iryna", Email("i@b.ua"), Money(60000), bonus_percent=10)
-    senior = Developer(3, "Dmytro", Email("d@b.ua"), Money(60000),
-                       DeveloperLevel.SENIOR)
+    senior = Developer(
+        3, "Dmytro", Email("d@b.ua"), Money(60000), DeveloperLevel.SENIOR
+    )
     assert manager.monthly_pay() == Money(66000)
     assert senior.monthly_pay() == Money(67000)
     assert max([manager, senior]) is senior  # __lt__ + total_ordering
@@ -103,8 +105,11 @@ def test_hire_duplicate_returns_error_result() -> None:
 
 @pytest.mark.parametrize(
     ("policy", "expected"),
-    [(NoBonus(), 385000.0), (PercentageBonus(10), 423500.0),
-     (ManagerOnlyBonus(Money(5000)), 400000.0)],
+    [
+        (NoBonus(), 385000.0),
+        (PercentageBonus(10), 423500.0),
+        (ManagerOnlyBonus(Money(5000)), 400000.0),
+    ],
 )
 def test_bonus_strategies(policy: BonusPolicy, expected: float) -> None:
     container = make_container(policy)

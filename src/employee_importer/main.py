@@ -112,8 +112,9 @@ def main(argv: list[str] | None = None) -> int:
         # critical error: log a meaningful message and exit with code 1
         logger.error("Application stopped: %s: %s", type(error).__name__, error)
         if error.__cause__ is not None:
-            logger.error("Caused by %s: %s", type(error.__cause__).__name__,
-                         error.__cause__)
+            logger.error(
+                "Caused by %s: %s", type(error.__cause__).__name__, error.__cause__
+            )
         return 1
     return 0
 

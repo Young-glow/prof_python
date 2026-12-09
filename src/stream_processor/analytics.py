@@ -44,8 +44,7 @@ def running_payroll(employees: Iterable[EmployeeRecord]) -> Iterator[float]:
 def salary_differences(employees: Iterable[EmployeeRecord]) -> Iterator[float]:
     """Difference between salaries of neighbouring employees (pairwise)."""
     return (
-        current.salary - previous.salary
-        for previous, current in pairwise(employees)
+        current.salary - previous.salary for previous, current in pairwise(employees)
     )
 
 

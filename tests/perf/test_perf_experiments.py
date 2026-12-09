@@ -62,7 +62,7 @@ def test_workers_experiment() -> None:
 
 def test_io_experiment(tmp_path: Path) -> None:
     results = run_io(
-        800, parts=4, latencies=(0.0, 0.01), workers=4, repeats=2, directory=tmp_path
+        800, parts=4, latencies=(0.0, 0.05), workers=4, repeats=2, directory=tmp_path
     )
     assert len(results) == 4
     assert len(list(tmp_path.glob("*.csv"))) == 4

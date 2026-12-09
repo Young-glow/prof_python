@@ -49,7 +49,8 @@ async def test_temporary_failure_is_retried(
 
     assert record.bonus.amount == pytest.approx(2_500)
     assert provider.fetch_bonus.await_args_list == [
-        call(1, "2026-11"), call(1, "2026-11")
+        call(1, "2026-11"),
+        call(1, "2026-11"),
     ]
 
 

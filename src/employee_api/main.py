@@ -25,8 +25,10 @@ def _headers() -> dict[str, str]:
 
 def show(response: httpx.Response, body: Any = None) -> Any:
     request = response.request
-    print(f"\n{request.method} {request.url.raw_path.decode()}"
-          + (f"  body={json.dumps(body, ensure_ascii=False)}" if body else ""))
+    print(
+        f"\n{request.method} {request.url.raw_path.decode()}"
+        + (f"  body={json.dumps(body, ensure_ascii=False)}" if body else "")
+    )
     print(f"  -> {response.status_code} {response.reason_phrase}")
     if response.content:
         text = json.dumps(response.json(), ensure_ascii=False)
@@ -42,8 +44,13 @@ async def crud_demo(base_url: str) -> None:
         show(await client.get("/"))
         departments = show(await client.get("/departments"))
         ids = {d["name"]: d["id"] for d in departments}
-        body = {"name": "Olena Kravets", "position": "Recruiter", "salary": 30000,
-                "department_id": ids["HR"], "hire_date": "2026-12-07"}
+        body = {
+            "name": "Olena Kravets",
+            "position": "Recruiter",
+            "salary": 30000,
+            "department_id": ids["HR"],
+            "hire_date": "2026-12-07",
+        }
         created = show(await client.post("/employees", json=body), body)
         new_id = created["id"]
         show(await client.get(f"/employees/{new_id}"))
@@ -51,8 +58,17 @@ async def crud_demo(base_url: str) -> None:
         show(await client.patch(f"/employees/{new_id}", json=patch), patch)
         move = {"department_id": ids["Sales"]}
         show(await client.patch(f"/employees/{new_id}", json=move), move)
-        show(await client.get("/employees", params={
-            "department_id": ids["IT"], "sort": "salary", "order": "desc", "limit": 2}))
+        show(
+            await client.get(
+                "/employees",
+                params={
+                    "department_id": ids["IT"],
+                    "sort": "salary",
+                    "order": "desc",
+                    "limit": 2,
+                },
+            )
+        )
         show(await client.get(f"/departments/{ids['Sales']}/employees"))
         show(await client.get(f"/departments/{ids['IT']}/statistics"))
         show(await client.get("/statistics/payroll"))
@@ -73,27 +89,36 @@ async def async_demo(base_url: str) -> None:
         print(f"\nDepartments to load: {ids}  (999 does not exist)")
         retry = RetryPolicy(attempts=3, backoff=0.2)
         sequential = await DepartmentStatisticsClient(
-            client, concurrency=1, retry=retry).fetch_sequential(ids)
+            client, concurrency=1, retry=retry
+        ).fetch_sequential(ids)
         print(f"sequential (await one by one)     : {sequential.elapsed:.2f} s")
         limited = DepartmentStatisticsClient(client, concurrency=2, retry=retry)
         concurrent = await limited.fetch_many(ids)
-        print(f"Task + gather, Semaphore(2)       : {concurrent.elapsed:.2f} s, "
-              f"max parallel = {limited.max_active}")
+        print(
+            f"Task + gather, Semaphore(2)       : {concurrent.elapsed:.2f} s, "
+            f"max parallel = {limited.max_active}"
+        )
         unlimited = DepartmentStatisticsClient(client, concurrency=10, retry=retry)
         fast = await unlimited.fetch_many(ids)
-        print(f"Task + gather, Semaphore(10)      : {fast.elapsed:.2f} s, "
-              f"max parallel = {unlimited.max_active}")
+        print(
+            f"Task + gather, Semaphore(10)      : {fast.elapsed:.2f} s, "
+            f"max parallel = {unlimited.max_active}"
+        )
         for item in concurrent.results:
-            print(f"  {item['department']:<8} employees={item['employees']} "
-                  f"avg={item['average_salary']:,.2f} payroll={item['payroll']:,.2f}")
+            print(
+                f"  {item['department']:<8} employees={item['employees']} "
+                f"avg={item['average_salary']:,.2f} payroll={item['payroll']:,.2f}"
+            )
         for dep, error in concurrent.failed:
             print(f"  failed {dep}: {error}")
         body = {"department_ids": ids[:-1]}
         response = await client.post("/departments/statistics/batch", json=body)
         batch = show(response, body)
-        print(f"  server batch: {len(batch['results'])} departments in "
-              f"{batch['elapsed_seconds']:.2f} s, limit={batch['concurrency_limit']}, "
-              f"max parallel={batch['max_concurrent_requests']}")
+        print(
+            f"  server batch: {len(batch['results'])} departments in "
+            f"{batch['elapsed_seconds']:.2f} s, limit={batch['concurrency_limit']}, "
+            f"max parallel={batch['max_concurrent_requests']}"
+        )
 
 
 def show_config() -> int:
@@ -141,8 +166,11 @@ def main(argv: list[str] | None = None) -> int:
         else:
             asyncio.run(async_demo(args.base_url))
     except httpx.ConnectError:
-        print(f"Cannot connect to {args.base_url}. Start it: "
-              "python -m employee_api.main serve", file=sys.stderr)
+        print(
+            f"Cannot connect to {args.base_url}. Start it: "
+            "python -m employee_api.main serve",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

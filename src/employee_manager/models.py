@@ -28,11 +28,8 @@ class Employee:
                 )
             if len(value) > MAX_NAME_LENGTH:
                 raise InvalidEmployeeDataError(
-                    f"Field '{field_name}' is longer than "
-                    f"{MAX_NAME_LENGTH} characters."
+                    f"Field '{field_name}' is longer than {MAX_NAME_LENGTH} characters."
                 )
 
         if self.salary < MIN_SALARY:
-            raise InvalidEmployeeDataError(
-                f"Salary must be at least {MIN_SALARY:.2f}."
-            )
+            raise InvalidEmployeeDataError(f"Salary must be at least {MIN_SALARY:.2f}.")

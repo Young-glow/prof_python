@@ -69,18 +69,30 @@ async def list_employees(
             status.HTTP_400_BAD_REQUEST, "min_salary must not exceed max_salary"
         )
     items, total = employees.search(
-        department_id=department_id, position=position, name=name,
-        min_salary=min_salary, max_salary=max_salary,
-        order_by=sort, descending=order == "desc", limit=limit, offset=offset,
+        department_id=department_id,
+        position=position,
+        name=name,
+        min_salary=min_salary,
+        max_salary=max_salary,
+        order_by=sort,
+        descending=order == "desc",
+        limit=limit,
+        offset=offset,
     )
     return EmployeePage(
         items=[EmployeeResponse.model_validate(e) for e in items],
-        total=total, limit=limit, offset=offset,
+        total=total,
+        limit=limit,
+        offset=offset,
     )
 
 
-@router.get("/employees/{employee_id}", response_model=EmployeeResponse,
-            tags=["employees"], responses=NOT_FOUND)
+@router.get(
+    "/employees/{employee_id}",
+    response_model=EmployeeResponse,
+    tags=["employees"],
+    responses=NOT_FOUND,
+)
 async def get_employee(employee_id: IdPath, employees: EmployeesDep) -> Employee:
     employee = employees.get_by_id(employee_id)
     if employee is None:
@@ -88,12 +100,19 @@ async def get_employee(employee_id: IdPath, employees: EmployeesDep) -> Employee
     return employee
 
 
-@router.post("/employees", response_model=EmployeeResponse,
-             status_code=status.HTTP_201_CREATED, tags=["employees"],
-             responses=NOT_FOUND | CONFLICT | UNAUTHORIZED, dependencies=[WriteAccess])
+@router.post(
+    "/employees",
+    response_model=EmployeeResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["employees"],
+    responses=NOT_FOUND | CONFLICT | UNAUTHORIZED,
+    dependencies=[WriteAccess],
+)
 async def create_employee(
-    data: EmployeeCreate, response: Response,
-    employees: EmployeesDep, departments: DepartmentsDep,
+    data: EmployeeCreate,
+    response: Response,
+    employees: EmployeesDep,
+    departments: DepartmentsDep,
 ) -> Employee:
     _department(departments, data.department_id)
     employee = employees.add(Employee(**data.model_dump()))
@@ -101,12 +120,18 @@ async def create_employee(
     return employee
 
 
-@router.patch("/employees/{employee_id}", response_model=EmployeeResponse,
-              tags=["employees"], responses=NOT_FOUND | CONFLICT | UNAUTHORIZED,
-              dependencies=[WriteAccess])
+@router.patch(
+    "/employees/{employee_id}",
+    response_model=EmployeeResponse,
+    tags=["employees"],
+    responses=NOT_FOUND | CONFLICT | UNAUTHORIZED,
+    dependencies=[WriteAccess],
+)
 async def update_employee(
-    employee_id: IdPath, data: EmployeeUpdate,
-    employees: EmployeesDep, departments: DepartmentsDep,
+    employee_id: IdPath,
+    data: EmployeeUpdate,
+    employees: EmployeesDep,
+    departments: DepartmentsDep,
 ) -> Employee:
     """Partial update: position, salary, transfer to another department..."""
     employee = employees.get_by_id(employee_id)
@@ -122,17 +147,25 @@ async def update_employee(
     return employees.add(employee)  # commit; IntegrityError -> 409
 
 
-@router.delete("/employees/{employee_id}", status_code=status.HTTP_204_NO_CONTENT,
-               tags=["employees"], responses=NOT_FOUND | UNAUTHORIZED,
-               dependencies=[WriteAccess])
+@router.delete(
+    "/employees/{employee_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["employees"],
+    responses=NOT_FOUND | UNAUTHORIZED,
+    dependencies=[WriteAccess],
+)
 async def delete_employee(employee_id: IdPath, employees: EmployeesDep) -> None:
     if not employees.delete(employee_id):
         raise NotFoundError(f"Employee {employee_id} not found")
 
 
-@router.post("/employees/transfer", response_model=list[EmployeeResponse],
-             tags=["employees"], responses=NOT_FOUND | UNAUTHORIZED,
-             dependencies=[WriteAccess])
+@router.post(
+    "/employees/transfer",
+    response_model=list[EmployeeResponse],
+    tags=["employees"],
+    responses=NOT_FOUND | UNAUTHORIZED,
+    dependencies=[WriteAccess],
+)
 async def transfer_employees(
     data: TransferRequest, service: ServiceDep
 ) -> list[Employee]:
@@ -141,23 +174,33 @@ async def transfer_employees(
 
 
 # --- departments ---------------------------------------------------------------
-@router.get("/departments", response_model=list[DepartmentResponse],
-            tags=["departments"])
+@router.get(
+    "/departments", response_model=list[DepartmentResponse], tags=["departments"]
+)
 async def list_departments(departments: DepartmentsDep) -> list[Department]:
     return departments.get_all()
 
 
-@router.post("/departments", response_model=DepartmentResponse,
-             status_code=status.HTTP_201_CREATED, tags=["departments"],
-             responses=CONFLICT | UNAUTHORIZED, dependencies=[WriteAccess])
-async def create_department(data: DepartmentCreate,
-                            departments: DepartmentsDep) -> Department:
+@router.post(
+    "/departments",
+    response_model=DepartmentResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["departments"],
+    responses=CONFLICT | UNAUTHORIZED,
+    dependencies=[WriteAccess],
+)
+async def create_department(
+    data: DepartmentCreate, departments: DepartmentsDep
+) -> Department:
     return departments.add(data.name)
 
 
-@router.get("/departments/{department_id}/employees",
-            response_model=list[EmployeeResponse], tags=["departments"],
-            responses=NOT_FOUND)
+@router.get(
+    "/departments/{department_id}/employees",
+    response_model=list[EmployeeResponse],
+    tags=["departments"],
+    responses=NOT_FOUND,
+)
 async def department_employees(
     department_id: IdPath, departments: DepartmentsDep, employees: EmployeesDep
 ) -> list[Employee]:
@@ -165,12 +208,17 @@ async def department_employees(
     return employees.find_by_department(department_id)
 
 
-@router.get("/departments/{department_id}/statistics",
-            response_model=DepartmentStatistics, tags=["departments"],
-            responses=NOT_FOUND)
+@router.get(
+    "/departments/{department_id}/statistics",
+    response_model=DepartmentStatistics,
+    tags=["departments"],
+    responses=NOT_FOUND,
+)
 async def department_statistics(
-    department_id: IdPath, departments: DepartmentsDep,
-    service: ServiceDep, settings: SettingsDep,
+    department_id: IdPath,
+    departments: DepartmentsDep,
+    service: ServiceDep,
+    settings: SettingsDep,
 ) -> DepartmentStatistics:
     """Average, maximum, minimum salary and payroll of one department."""
     department = _department(departments, department_id)
@@ -178,28 +226,37 @@ async def department_statistics(
         await asyncio.sleep(settings.stats_delay)
     stats = service.payroll_stats(department_id)
     return DepartmentStatistics(
-        department_id=department.id, department=department.name,
-        employees=stats.employees, average_salary=stats.average,
-        max_salary=stats.maximum, min_salary=stats.minimum, payroll=stats.total,
+        department_id=department.id,
+        department=department.name,
+        employees=stats.employees,
+        average_salary=stats.average,
+        max_salary=stats.maximum,
+        min_salary=stats.minimum,
+        payroll=stats.total,
     )
 
 
-@router.get("/statistics/payroll", response_model=PayrollSummary,
-            tags=["departments"])
+@router.get("/statistics/payroll", response_model=PayrollSummary, tags=["departments"])
 async def payroll_summary(service: ServiceDep) -> PayrollSummary:
     stats = service.payroll_stats()
     best = service.highest_paid()
     return PayrollSummary(
-        employees=stats.employees, average_salary=stats.average,
-        max_salary=stats.maximum, min_salary=stats.minimum,
-        payroll=stats.total, highest_paid=best.name if best else None,
+        employees=stats.employees,
+        average_salary=stats.average,
+        max_salary=stats.maximum,
+        min_salary=stats.minimum,
+        payroll=stats.total,
+        highest_paid=best.name if best else None,
     )
 
 
 # --- batch (asyncio) -------------------------------------------------------------
-@router.post("/departments/statistics/batch", response_model=BatchStatisticsResponse,
-             tags=["batch"],
-             responses={504: {"model": ErrorResponse, "description": "Timeout"}})
+@router.post(
+    "/departments/statistics/batch",
+    response_model=BatchStatisticsResponse,
+    tags=["batch"],
+    responses={504: {"model": ErrorResponse, "description": "Timeout"}},
+)
 async def batch_statistics(
     data: BatchStatisticsRequest, request: Request, settings: SettingsDep
 ) -> BatchStatisticsResponse:

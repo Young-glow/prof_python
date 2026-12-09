@@ -21,8 +21,11 @@ def test_money_is_immutable() -> None:
 
 @pytest.mark.parametrize(
     "amount",
-    [pytest.param(0, id="zero"), pytest.param(0.01, id="one-kopeck"),
-     pytest.param(1_000_000, id="large")],
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(0.01, id="one-kopeck"),
+        pytest.param(1_000_000, id="large"),
+    ],
 )
 def test_valid_money_amounts(amount: float) -> None:
     assert Money(amount).amount == pytest.approx(amount)

@@ -29,7 +29,9 @@ SAMPLE = Path(__file__).resolve().parents[1] / "data" / "employees.csv"
 
 
 def valid_records() -> Iterator[EmployeeRecord]:
-    return normalize_names(validate_employees(parse_csv_rows(clean_lines(read_lines(SAMPLE)))))
+    return normalize_names(
+        validate_employees(parse_csv_rows(clean_lines(read_lines(SAMPLE))))
+    )
 
 
 def test_readers_are_lazy_and_one_shot() -> None:
@@ -49,7 +51,9 @@ def test_validation_counts_errors() -> None:
     errors: Counter[str] = Counter()
     records = list(validate_employees(parse_csv_rows(read_lines(SAMPLE)), errors))
     assert len(records) == 13
-    assert errors == Counter({"bad number": 1, "empty field": 1, "salary out of range": 1})
+    assert errors == Counter(
+        {"bad number": 1, "empty field": 1, "salary out of range": 1}
+    )
 
 
 def test_lazy_exception_appears_on_consumption() -> None:

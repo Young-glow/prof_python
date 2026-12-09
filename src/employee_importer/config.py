@@ -152,9 +152,7 @@ def validate_config(config: AppConfig) -> None:
         raise ConfigurationError(f"Input file not found: {config.input.path}")
 
 
-def load_config(
-    path: Path, env: Mapping[str, str] | None = None
-) -> AppConfig:
+def load_config(path: Path, env: Mapping[str, str] | None = None) -> AppConfig:
     """Read YAML -> typed config -> env overrides -> validation."""
     raw = _read_yaml(path)
     try:

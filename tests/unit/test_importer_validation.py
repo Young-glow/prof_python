@@ -15,14 +15,18 @@ from employee_importer.validators import (
 
 ALLOWED = {"IT", "Finance", "HR", "Sales"}
 VALID: dict[str, Any] = {
-    "employee_id": "1", "name": "anna  koval", "position": "Python Developer",
-    "department": "IT", "salary": "52000",
+    "employee_id": "1",
+    "name": "anna  koval",
+    "position": "Python Developer",
+    "department": "IT",
+    "salary": "52000",
 }
 
 
 def parse(**changes: Any) -> Employee:
-    return parse_employee({**VALID, **changes}, line_number=7,
-                          allowed_departments=ALLOWED)
+    return parse_employee(
+        {**VALID, **changes}, line_number=7, allowed_departments=ALLOWED
+    )
 
 
 def test_valid_row_becomes_domain_object() -> None:
@@ -50,8 +54,18 @@ def test_salary_boundaries_accepted(salary: str) -> None:
         ({"position": "  "}, "position", "Position is empty"),
         ({"department": "Marketing"}, "department", "not allowed"),
     ],
-    ids=["negative-salary", "text-salary", "nan-salary", "inf-salary", "text-id",
-         "zero-id", "empty-name", "digits-in-name", "blank-position", "bad-dept"],
+    ids=[
+        "negative-salary",
+        "text-salary",
+        "nan-salary",
+        "inf-salary",
+        "text-id",
+        "zero-id",
+        "empty-name",
+        "digits-in-name",
+        "blank-position",
+        "bad-dept",
+    ],
 )
 def test_invalid_row_raises_custom_exception(
     changes: dict[str, str], field: str, message: str

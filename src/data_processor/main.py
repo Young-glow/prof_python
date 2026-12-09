@@ -74,8 +74,10 @@ def demo_aggregation() -> None:
     print(f"Salary range (tuple): ({low:.2f}, {high:.2f})")
     best = find_highest_paid(employees)
     if best is not None:
-        print(f"Highest paid: {best['name']}, {best['position']} "
-              f"({best['salary']:.2f} UAH)")
+        print(
+            f"Highest paid: {best['name']}, {best['position']} "
+            f"({best['salary']:.2f} UAH)"
+        )
 
     print("\n=== Average salary by department ===")
     for department, value in sorted(
@@ -93,15 +95,17 @@ def demo_search_filter_sort() -> None:
     print(f"By name 'enko': {[e['name'] for e in find_by_name(employees, 'enko')]}")
 
     is_well_paid = create_salary_filter(50000)
-    print_employees("Salary >= 50000 (closure filter)",
-                    filter_items(employees, is_well_paid))
+    print_employees(
+        "Salary >= 50000 (closure filter)", filter_items(employees, is_well_paid)
+    )
 
     in_range = create_salary_filter(30000, 40000)
-    print_employees("Salary from 30000 to 40000",
-                    filter_items(employees, in_range))
+    print_employees("Salary from 30000 to 40000", filter_items(employees, in_range))
 
-    print_employees("Ranking by salary (sort with lambda)",
-                    sort_items(employees, "salary", reverse=True))
+    print_employees(
+        "Ranking by salary (sort with lambda)",
+        sort_items(employees, "salary", reverse=True),
+    )
 
     it_sorted = pipeline(
         employees,
@@ -115,8 +119,11 @@ def demo_functions() -> None:
     print("\n=== *args and **kwargs ===")
     print(f"average(52000, 31000, 68000) = {average(52000, 31000, 68000):.2f}")
     new_employee = create_record(
-        id=13, name="Viktoriia Rudenko", position="Designer",
-        department="Marketing", salary=36000.0,
+        id=13,
+        name="Viktoriia Rudenko",
+        position="Designer",
+        department="Marketing",
+        salary=36000.0,
     )
     print(f"create_record(**kwargs) -> {new_employee}")
 
@@ -140,10 +147,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         prog="data-processor",
         description="Employee data processing (laboratory work 2, variant 6).",
     )
-    parser.add_argument("--benchmark", action="store_true",
-                        help="compare list and dict search")
-    parser.add_argument("--section", choices=SECTIONS,
-                        help="show only one part of the demo")
+    parser.add_argument(
+        "--benchmark", action="store_true", help="compare list and dict search"
+    )
+    parser.add_argument(
+        "--section", choices=SECTIONS, help="show only one part of the demo"
+    )
     return parser.parse_args(argv)
 
 

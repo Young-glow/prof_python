@@ -30,7 +30,8 @@ def test_sql_injection_is_harmless_only_with_parameters(
 
 def test_run_select_is_read_only(db_path: Path, seeded: dict[str, Department]) -> None:
     columns, rows = dbapi.run_select(
-        db_path, "SELECT name FROM departments ORDER BY name")
+        db_path, "SELECT name FROM departments ORDER BY name"
+    )
     assert columns == ["name"] and rows == [("Finance",), ("HR",), ("IT",)]
     with pytest.raises(ValueError, match="Only SELECT"):
         dbapi.run_select(db_path, "DELETE FROM employees")

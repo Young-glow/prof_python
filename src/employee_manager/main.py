@@ -78,8 +78,7 @@ def print_report(employees: list[Employee]) -> None:
     best = find_highest_paid(employees)
     if best is not None:
         print(
-            f"Highest paid: {best.name}, {best.position} "
-            f"({best.salary:.2f} {CURRENCY})"
+            f"Highest paid: {best.name}, {best.position} ({best.salary:.2f} {CURRENCY})"
         )
 
     payroll = calculate_payroll(employees)

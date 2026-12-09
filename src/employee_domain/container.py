@@ -14,9 +14,7 @@ from employee_domain.services import EmployeeService, PayrollService, ReportServ
 class Container:
     notifier: Notifier = field(default_factory=ConsoleNotifier)
     bonus_policy: BonusPolicy = field(default_factory=RoleBonus)
-    employees: InMemoryRepository[Employee] = field(
-        default_factory=InMemoryRepository
-    )
+    employees: InMemoryRepository[Employee] = field(default_factory=InMemoryRepository)
     departments: InMemoryRepository[Department] = field(
         default_factory=InMemoryRepository
     )

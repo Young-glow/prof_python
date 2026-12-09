@@ -32,8 +32,9 @@ def columns(db_path: Path, table: str) -> list[str]:
         engine.dispose()
 
 
-def test_upgrade_and_downgrade(alembic_config: Config, db_path: Path,
-                               monkeypatch: pytest.MonkeyPatch) -> None:
+def test_upgrade_and_downgrade(
+    alembic_config: Config, db_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.delenv("EMPLOYEE_DB_URL", raising=False)
     monkeypatch.delenv("DATABASE_URL", raising=False)
     command.upgrade(alembic_config, "0001")
@@ -48,7 +49,8 @@ def test_upgrade_and_downgrade(alembic_config: Config, db_path: Path,
         with pytest.raises(sqlite3.IntegrityError, match="ck_employee_salary"):
             connection.execute(
                 "INSERT INTO employees (name, position, salary, department_id) "
-                "VALUES ('A', 'B', -1, 1)")
+                "VALUES ('A', 'B', -1, 1)"
+            )
     connection.close()
 
     command.downgrade(alembic_config, "-1")

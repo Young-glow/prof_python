@@ -20,9 +20,7 @@ def filter_by_department(
     """Return employees of the given department (case-insensitive)."""
     department = department.strip().lower()
     return [
-        employee
-        for employee in employees
-        if employee.department.lower() == department
+        employee for employee in employees if employee.department.lower() == department
     ]
 
 

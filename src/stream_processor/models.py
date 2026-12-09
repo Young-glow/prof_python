@@ -3,7 +3,11 @@
 from typing import NamedTuple
 
 CSV_HEADER: tuple[str, ...] = (
-    "employee_id", "name", "position", "department", "salary",
+    "employee_id",
+    "name",
+    "position",
+    "department",
+    "salary",
 )
 
 

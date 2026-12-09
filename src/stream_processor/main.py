@@ -25,13 +25,17 @@ EXPORT = Path("data/generated/high_salary_export.csv")
 
 
 def show(employee: EmployeeRecord) -> str:
-    return (f"{employee.employee_id:3} {employee.name:20} {employee.position:20} "
-            f"{employee.department:10} {employee.salary:10.2f}")
+    return (
+        f"{employee.employee_id:3} {employee.name:20} {employee.position:20} "
+        f"{employee.department:10} {employee.salary:10.2f}"
+    )
 
 
 def demo_pipeline() -> None:
-    print("=== Lazy pipeline: read -> clean -> parse -> validate -> "
-          "normalize -> filter ===")
+    print(
+        "=== Lazy pipeline: read -> clean -> parse -> validate -> "
+        "normalize -> filter ==="
+    )
     pipeline = build_pipeline(SAMPLE, min_salary=40000)
     print(f"Pipeline object: {type(pipeline).__name__} (nothing read yet)")
     print("\nFirst 3 employees with salary >= 40000 (islice):")
@@ -51,8 +55,10 @@ def demo_pipeline() -> None:
     print(f"Average salary: {stats.average_salary:.2f} UAH")
     print(f"Payroll fund: {stats.payroll:.2f} UAH")
     if stats.highest_paid is not None:
-        print(f"Highest paid: {stats.highest_paid.name} "
-              f"({stats.highest_paid.salary:.2f} UAH)")
+        print(
+            f"Highest paid: {stats.highest_paid.name} "
+            f"({stats.highest_paid.salary:.2f} UAH)"
+        )
     print(f"Employees by department: {dict(stats.departments.most_common())}")
     print(f"Stage log: {stage_log}")
 
@@ -61,13 +67,19 @@ def demo_itertools() -> None:
     print("=== itertools ===")
     payroll = list(running_payroll(build_pipeline(SAMPLE)))
     print(f"accumulate (running payroll): {payroll[:5]} ... {payroll[-1]:.0f}")
-    print(f"pairwise (salary differences): "
-          f"{list(islice(salary_differences(build_pipeline(SAMPLE)), 5))}")
+    print(
+        f"pairwise (salary differences): "
+        f"{list(islice(salary_differences(build_pipeline(SAMPLE)), 5))}"
+    )
     print(f"groupby (salary levels): {count_by_level(build_pipeline(SAMPLE))}")
-    print(f"takewhile (payroll <= 150000): "
-          f"{take_until_payroll(build_pipeline(SAMPLE), 150000)}")
-    combined = chain(build_pipeline(SAMPLE, departments=("HR",)),
-                     build_pipeline(SAMPLE, departments=("Sales",)))
+    print(
+        f"takewhile (payroll <= 150000): "
+        f"{take_until_payroll(build_pipeline(SAMPLE), 150000)}"
+    )
+    combined = chain(
+        build_pipeline(SAMPLE, departments=("HR",)),
+        build_pipeline(SAMPLE, departments=("Sales",)),
+    )
     print(f"chain (HR + Sales): {[e.name for e in combined]}")
     print(f"count + islice (new ids): {list(islice(employee_ids(100), 5))}")
     two_files = build_pipeline([SAMPLE, SAMPLE])
@@ -75,8 +87,10 @@ def demo_itertools() -> None:
     total = sum(e.salary for e in build_pipeline(SAMPLE, departments=("Finance",)))
     print(f"generator expression (Finance payroll): {total:.2f}")
     first = find_first(build_pipeline(SAMPLE), 60000)
-    print(f"find_first salary >= 60000 (early termination): "
-          f"{first.name if first else None}")
+    print(
+        f"find_first salary >= 60000 (early termination): "
+        f"{first.name if first else None}"
+    )
 
 
 def demo_iterators() -> None:
@@ -88,8 +102,10 @@ def demo_iterators() -> None:
     print(f"next(): {next(iterator)}, {next(iterator)}")
     print(f"rest: {list(iterator)}, after exhaustion: {list(iterator)}")
     salaries = (e.salary for e in build_pipeline(SAMPLE))
-    print(f"generator expression first time: {len(list(salaries))} values, "
-          f"second time: {len(list(salaries))} values (one-shot)")
+    print(
+        f"generator expression first time: {len(list(salaries))} values, "
+        f"second time: {len(list(salaries))} values (one-shot)"
+    )
     print(f"flatten (recursive yield from): {list(flatten([1, [2, [3, [4]]], 5]))}")
 
 
@@ -114,12 +130,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         prog="stream-processor",
         description="Streaming processing of employee data (lab 3, variant 6).",
     )
-    parser.add_argument("--section", choices=tuple(SECTIONS),
-                        help="show only one part of the demo")
-    parser.add_argument("--experiment", action="store_true",
-                        help="eager vs lazy on 10 000, 100 000, 500 000 records")
-    parser.add_argument("--early", action="store_true",
-                        help="early termination on 1 000 000 records")
+    parser.add_argument(
+        "--section", choices=tuple(SECTIONS), help="show only one part of the demo"
+    )
+    parser.add_argument(
+        "--experiment",
+        action="store_true",
+        help="eager vs lazy on 10 000, 100 000, 500 000 records",
+    )
+    parser.add_argument(
+        "--early", action="store_true", help="early termination on 1 000 000 records"
+    )
     return parser.parse_args(argv)
 
 

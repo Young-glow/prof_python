@@ -85,7 +85,10 @@ def developer(employee_factory: EmployeeFactory) -> Employee:
 @pytest.fixture
 def manager(employee_factory: EmployeeFactory) -> Manager:
     employee = employee_factory(
-        employee_id=3, name="Iryna Bondar", salary=68_000, role="manager",
+        employee_id=3,
+        name="Iryna Bondar",
+        salary=68_000,
+        role="manager",
         bonus_percent=15,
     )
     assert isinstance(employee, Manager)
@@ -97,14 +100,32 @@ def staff(employee_factory: EmployeeFactory) -> list[Employee]:
     """Five employees: base salaries 266 000 UAH, monthly pay 291 840 UAH."""
     return [
         employee_factory(employee_id=1, name="Anna Koval", salary=52_000),
-        employee_factory(employee_id=3, name="Iryna Bondar", salary=68_000,
-                         role="manager", bonus_percent=15),
-        employee_factory(employee_id=6, name="Taras Lysenko", salary=38_000,
-                         level=DeveloperLevel.JUNIOR),
-        employee_factory(employee_id=8, name="Dmytro Savchenko", salary=61_000,
-                         level=DeveloperLevel.SENIOR),
-        employee_factory(employee_id=9, name="Kateryna Moroz", salary=47_000,
-                         role="manager", bonus_percent=12),
+        employee_factory(
+            employee_id=3,
+            name="Iryna Bondar",
+            salary=68_000,
+            role="manager",
+            bonus_percent=15,
+        ),
+        employee_factory(
+            employee_id=6,
+            name="Taras Lysenko",
+            salary=38_000,
+            level=DeveloperLevel.JUNIOR,
+        ),
+        employee_factory(
+            employee_id=8,
+            name="Dmytro Savchenko",
+            salary=61_000,
+            level=DeveloperLevel.SENIOR,
+        ),
+        employee_factory(
+            employee_id=9,
+            name="Kateryna Moroz",
+            salary=47_000,
+            role="manager",
+            bonus_percent=12,
+        ),
     ]
 
 

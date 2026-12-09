@@ -49,8 +49,10 @@ def test_load_config_and_env_override(tmp_path: Path) -> None:
     assert config.output.path == tmp_path / "out" / "result.json"
     overridden = load_config(
         write_config(tmp_path),
-        env={"EMPLOYEE_IMPORTER_SKIP_INVALID": "false",
-             "EMPLOYEE_IMPORTER_MIN_SALARY": "100"},
+        env={
+            "EMPLOYEE_IMPORTER_SKIP_INVALID": "false",
+            "EMPLOYEE_IMPORTER_MIN_SALARY": "100",
+        },
     )
     assert overridden.processing.skip_invalid is False
     assert overridden.processing.minimum_salary == 100
@@ -80,13 +82,19 @@ def test_missing_config_keeps_cause(tmp_path: Path) -> None:
 
 
 def test_parse_employee_valid_and_chained_error() -> None:
-    row = {"employee_id": "7", "name": " anna  koval ", "position": "Dev",
-           "department": "IT", "salary": "52000"}
+    row = {
+        "employee_id": "7",
+        "name": " anna  koval ",
+        "position": "Dev",
+        "department": "IT",
+        "salary": "52000",
+    }
     employee = parse_employee(row, line_number=2, allowed_departments=ALLOWED)
     assert employee == Employee(7, "Anna Koval", "Dev", "IT", 52000.0)
     with pytest.raises(RecordValidationError) as info:
-        parse_employee({**row, "salary": "wrong"}, line_number=3,
-                       allowed_departments=ALLOWED)
+        parse_employee(
+            {**row, "salary": "wrong"}, line_number=3, allowed_departments=ALLOWED
+        )
     assert info.value.field == "salary" and info.value.line_number == 3
     assert isinstance(info.value.__cause__, ValueError)
     assert "wrong" not in str(info.value)  # salary value is not leaked
@@ -94,20 +102,35 @@ def test_parse_employee_valid_and_chained_error() -> None:
 
 def test_tolerant_import_statistics_and_filter() -> None:
     stats, rejected = ImportStatistics(), []
-    employees = import_employees(CsvImporter(), STAFF, allowed_departments=ALLOWED,
-                                 policy=TolerantPolicy(), statistics=stats,
-                                 rejected=rejected)
+    employees = import_employees(
+        CsvImporter(),
+        STAFF,
+        allowed_departments=ALLOWED,
+        policy=TolerantPolicy(),
+        statistics=stats,
+        rejected=rejected,
+    )
     selected = list(filter_by_min_salary(employees, 30000, stats))
     assert (stats.total, stats.valid, stats.invalid) == (14, 8, 6)
     assert stats.filtered_out == 1 and len(selected) == 7
-    assert {r.field for r in rejected} == {"name", "employee_id", "salary",
-                                          "department", "position"}
+    assert {r.field for r in rejected} == {
+        "name",
+        "employee_id",
+        "salary",
+        "department",
+        "position",
+    }
 
 
 def test_strict_import_stops_on_first_error() -> None:
     stats = ImportStatistics()
-    employees = import_employees(CsvImporter(), STAFF, allowed_departments=ALLOWED,
-                                 policy=StrictPolicy(), statistics=stats)
+    employees = import_employees(
+        CsvImporter(),
+        STAFF,
+        allowed_departments=ALLOWED,
+        policy=StrictPolicy(),
+        statistics=stats,
+    )
     with pytest.raises(RecordValidationError) as info:
         list(employees)
     assert info.value.line_number == 5 and stats.valid == 3
@@ -131,13 +154,16 @@ def test_atomic_export_keeps_previous_output(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("fmt", ["json", "jsonl", "csv"])
 def test_export_round_trip(tmp_path: Path, fmt: str) -> None:
-    people = [Employee(1, "Anna Koval", "Dev", "IT", 52000.0),
-              Employee(2, "Oleh Melnyk", "Accountant", "Finance", 31000.0)]
+    people = [
+        Employee(1, "Anna Koval", "Dev", "IT", 52000.0),
+        Employee(2, "Oleh Melnyk", "Accountant", "Finance", 31000.0),
+    ]
     path = tmp_path / f"result.{fmt}"
     assert get_exporter(fmt).export(people, path) == 2
     rows = [row for _, row in get_importer(path).read(path)]
-    restored = [parse_employee(r, line_number=1, allowed_departments=ALLOWED)
-                for r in rows]
+    restored = [
+        parse_employee(r, line_number=1, allowed_departments=ALLOWED) for r in rows
+    ]
     assert restored == people
 
 
@@ -161,8 +187,9 @@ def test_export_error_for_bad_directory(tmp_path: Path) -> None:
 
 
 def test_salary_is_masked_in_logs() -> None:
-    record = logging.LogRecord("t", logging.INFO, __file__, 1,
-                               "row id=%s salary=%s", ("5", "41000"), None)
+    record = logging.LogRecord(
+        "t", logging.INFO, __file__, 1, "row id=%s salary=%s", ("5", "41000"), None
+    )
     SensitiveDataFilter().filter(record)
     assert record.getMessage() == "row id=5 salary=***"
 

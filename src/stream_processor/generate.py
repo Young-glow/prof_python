@@ -22,13 +22,15 @@ def generate_file(path: Path, count: int, seed: int = 2026) -> Path:
             salary: object = round(generator.uniform(15000, 120000), 2)
             if generator.random() < 0.01:
                 salary = generator.choice(("error", "-100", ""))
-            writer.writerow([
-                number,
-                f"employee {number}",
-                generator.choice(POSITIONS),
-                generator.choice(DEPARTMENTS),
-                salary,
-            ])
+            writer.writerow(
+                [
+                    number,
+                    f"employee {number}",
+                    generator.choice(POSITIONS),
+                    generator.choice(DEPARTMENTS),
+                    salary,
+                ]
+            )
     return path
 
 

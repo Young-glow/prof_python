@@ -55,16 +55,29 @@ def test_invalid_environment_value_is_chained(
     [
         ("version: 1", "version: 3", "Unsupported configuration version"),
         ("minimum_salary: 30000", "minimum_salary: -1", "must be >= 0"),
-        ("allowed_departments: [IT, Finance, HR, Sales]", "allowed_departments: []",
-         "must not be empty"),
-        ("allowed_departments: [IT, Finance, HR, Sales]", "allowed_departments: IT",
-         "must be a list"),
+        (
+            "allowed_departments: [IT, Finance, HR, Sales]",
+            "allowed_departments: []",
+            "must not be empty",
+        ),
+        (
+            "allowed_departments: [IT, Finance, HR, Sales]",
+            "allowed_departments: IT",
+            "must be a list",
+        ),
         ("format: json", "format: xml", "Output format"),
         ("level: INFO", "level: LOUD", "Unknown logging level"),
         ("path: staff.csv", "path: absent.csv", "Input file not found"),
     ],
-    ids=["version", "negative-minimum", "empty-departments", "departments-string",
-         "format", "log-level", "missing-input"],
+    ids=[
+        "version",
+        "negative-minimum",
+        "empty-departments",
+        "departments-string",
+        "format",
+        "log-level",
+        "missing-input",
+    ],
 )
 def test_invalid_configuration_fails_fast(
     make_config: ConfigFactory, old: str, new: str, message: str

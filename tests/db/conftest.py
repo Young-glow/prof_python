@@ -68,7 +68,13 @@ def seeded(
         ("Kateryna Moroz", "Financial Analyst", "Finance", 48_000),
     ]
     for name, position, dep, salary in rows:
-        employees.add(Employee(name=name, position=position, salary=salary,
-                               department_id=deps[dep].id,
-                               hire_date=date(2024, 1, 15)))
+        employees.add(
+            Employee(
+                name=name,
+                position=position,
+                salary=salary,
+                department_id=deps[dep].id,
+                hire_date=date(2024, 1, 15),
+            )
+        )
     return deps

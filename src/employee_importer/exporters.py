@@ -116,4 +116,3 @@ def write_summary(summary: dict[str, Any], path: Path) -> None:
     except TypeError as error:
         raise DataExportError("Summary is not serializable") from error
     atomic_write_text(path, text + "\n")
-

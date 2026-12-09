@@ -20,7 +20,11 @@ def test_payroll_aggregates(service: EmployeeService, seeded: Deps) -> None:
     assert stats.average == pytest.approx(52_000)
     assert (stats.maximum, stats.minimum) == (68_000, 31_000)
     it = service.payroll_stats(seeded["IT"].id)
-    assert (it.employees, it.total, it.average) == (3, 181_000, pytest.approx(60_333.33))
+    assert (it.employees, it.total, it.average) == (
+        3,
+        181_000,
+        pytest.approx(60_333.33),
+    )
 
 
 def test_aggregates_of_empty_database(service: EmployeeService) -> None:
@@ -51,8 +55,12 @@ def test_transfer_commits_all_employees(
     ids=["unknown-employee", "unknown-department"],
 )
 def test_transfer_rollback(
-    service: EmployeeService, seeded: Deps, session: Session,
-    ids: list[int], target: str | None, message: str,
+    service: EmployeeService,
+    seeded: Deps,
+    session: Session,
+    ids: list[int],
+    target: str | None,
+    message: str,
 ) -> None:
     department_id = seeded[target].id if target else 999
     with pytest.raises(TransactionError, match=message):
@@ -79,6 +87,8 @@ def test_salary_change_rollback_on_check_constraint(
     assert salaries == [52_000, 61_000, 68_000]  # nothing was saved
 
 
-def test_salary_change_for_empty_department(service: EmployeeService, seeded: Deps) -> None:
+def test_salary_change_for_empty_department(
+    service: EmployeeService, seeded: Deps
+) -> None:
     with pytest.raises(TransactionError, match="has no employees"):
         service.change_salaries(seeded["HR"].id, 5)

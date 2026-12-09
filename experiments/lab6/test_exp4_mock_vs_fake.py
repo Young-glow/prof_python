@@ -23,7 +23,7 @@ def test_hire_with_mock_repository() -> None:
     service = EmployeeService(employees, departments, MemoryNotifier())
 
     assert service.hire(make_developer(), 1)
-    employees.add.assert_called_once()          # interaction is checked,
+    employees.add.assert_called_once()  # interaction is checked,
     departments.get.assert_called_once_with(1)  # but we had to script internals
 
 
@@ -32,9 +32,11 @@ def test_hire_with_fake_repository() -> None:
     departments: InMemoryRepository[Department] = InMemoryRepository()
     departments.add(Department(1, "IT"))
     service = EmployeeService(
-        employees, departments, MemoryNotifier()  # type: ignore[arg-type]
+        employees,
+        departments,
+        MemoryNotifier(),  # type: ignore[arg-type]
     )
 
     assert service.hire(make_developer(), 1)
     assert [e.name for e in service.find_by_department("IT")] == ["Anna Koval"]
-    assert 1 in departments[1]                  # final state is checked
+    assert 1 in departments[1]  # final state is checked

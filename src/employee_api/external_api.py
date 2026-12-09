@@ -88,7 +88,10 @@ class DepartmentStatisticsClient:
                 delay = self._retry.delay(attempt)
                 logger.warning(
                     "%s: attempt %s failed (%s), retry in %.2f s",
-                    url, attempt, reason, delay,
+                    url,
+                    attempt,
+                    reason,
+                    delay,
                 )
                 await self._sleep(delay)
         raise AssertionError("unreachable")  # pragma: no cover

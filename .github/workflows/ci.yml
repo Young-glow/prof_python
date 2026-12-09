@@ -1,0 +1,193 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUNBUFFERED: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  IMAGE_NAME: employee-manager
+
+jobs:
+  lint:
+    name: Lint and format (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install ruff
+        run: python -m pip install "ruff==0.17.6"
+      - name: Ruff check
+        run: ruff check .
+      - name: Ruff format check
+        run: ruff format --check .
+
+  typecheck:
+    name: Type checking (mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project
+        run: python -m pip install -e ".[dev,plot]"
+      - name: Mypy (strict)
+        run: mypy src
+
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install project
+        run: python -m pip install -e ".[dev,plot]"
+      - name: Pytest with coverage
+        run: >
+          pytest -q
+          --cov --cov-branch --cov-report=term-missing:skip-covered
+          --cov-report=xml --cov-fail-under=90
+      - name: Upload coverage report
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+
+  build:
+    name: Build wheel and sdist
+    needs: [lint, typecheck, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build package
+        run: |
+          python -m pip install build twine
+          python -m build
+          ls -l dist
+      - name: Check package metadata
+        run: twine check dist/*
+      - name: Install wheel in a clean virtual environment
+        run: |
+          python -m venv /tmp/clean-env
+          /tmp/clean-env/bin/pip install dist/*.whl
+          cd /tmp
+          /tmp/clean-env/bin/python -c "import employee_api, employee_db, employee_perf; print('version', employee_api.__version__)"
+          /tmp/clean-env/bin/employee-api --help
+      - name: Upload distribution artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  audit:
+    name: Dependency audit (pip-audit)
+    needs: [build]
+    runs-on: ubuntu-latest
+    continue-on-error: true  # report only: new CVEs must not block the pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Audit installed dependencies
+        run: |
+          python -m pip install pip-audit .
+          pip-audit --skip-editable
+
+  docker:
+    name: Docker build and smoke test
+    needs: [lint, typecheck, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: |
+          docker build \
+            --tag "$IMAGE_NAME:1.0.0" \
+            --tag "$IMAGE_NAME:sha-${GITHUB_SHA::7}" \
+            .
+          docker image ls "$IMAGE_NAME"
+      - name: Run container with configuration from environment variables
+        env:
+          # GitHub Secret; a random throw-away token is used when it is not set
+          API_TOKEN: ${{ secrets.API_TOKEN }}
+        run: |
+          if [ -z "$API_TOKEN" ]; then
+            API_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          fi
+          echo "::add-mask::$API_TOKEN"
+          echo "API_TOKEN=$API_TOKEN" >> "$GITHUB_ENV"
+          docker volume create employee-data
+          docker run -d --name employee-api -p 8000:8000 \
+            -e APP_ENV=production \
+            -e LOG_LEVEL=INFO \
+            -e API_TOKEN="$API_TOKEN" \
+            -v employee-data:/app/data \
+            "$IMAGE_NAME:1.0.0"
+      - name: Wait until the container is healthy
+        run: |
+          for attempt in $(seq 1 30); do
+            status="$(docker inspect --format '{{.State.Health.Status}}' employee-api)"
+            echo "attempt $attempt: $status"
+            if [ "$status" = "healthy" ]; then break; fi
+            sleep 2
+          done
+          docker ps --filter name=employee-api
+          test "$status" = "healthy"
+      - name: Smoke test of the API
+        run: |
+          curl --fail --silent http://127.0.0.1:8000/health | python3 -m json.tool
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/departments \
+            -H 'Content-Type: application/json' -d '{"name": "IT"}')"
+          echo "POST without token -> $code"; test "$code" = "401"
+          curl --fail --silent -X POST http://127.0.0.1:8000/departments \
+            -H 'Content-Type: application/json' -H "X-API-Token: $API_TOKEN" \
+            -d '{"name": "IT"}'
+          echo
+          curl --fail --silent http://127.0.0.1:8000/departments
+          echo
+      - name: Data survives a container restart (volume)
+        run: |
+          docker rm -f employee-api
+          docker run -d --name employee-api -p 8000:8000 \
+            -e APP_ENV=production -e API_TOKEN="$API_TOKEN" \
+            -v employee-data:/app/data "$IMAGE_NAME:1.0.0"
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:8000/health >/dev/null && break
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8000/departments | grep '"IT"'
+      - name: Container logs
+        if: always()
+        run: docker logs employee-api || true
+      - name: Clean up
+        if: always()
+        run: docker rm -f employee-api || true

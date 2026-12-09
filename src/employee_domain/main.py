@@ -93,8 +93,14 @@ def show_services(container: Container) -> None:
     print("\nHire a new developer and move Maria Tkachenko to IT:")
     result = service.hire(
         employee_from_payload(
-            {"id": 13, "name": "Olena Kravets", "email": "olena.kravets@company.ua",
-             "salary": 30000, "role": "developer", "department": "HR"}
+            {
+                "id": 13,
+                "name": "Olena Kravets",
+                "email": "olena.kravets@company.ua",
+                "salary": 30000,
+                "role": "developer",
+                "department": "HR",
+            }
         ),
         3,
     )
@@ -126,8 +132,10 @@ def show_reports(container: Container) -> None:
     reports = container.report_service()
     exporters: list[ReportExporter] = [TableReportExporter(), JsonReportExporter()]
     for exporter in exporters:
-        print(f"{type(exporter).__name__}, isinstance(ReportExporter) =",
-              isinstance(exporter, ReportExporter))
+        print(
+            f"{type(exporter).__name__}, isinstance(ReportExporter) =",
+            isinstance(exporter, ReportExporter),
+        )
     print(reports.export(exporters[0]))
     print(reports.export(exporters[1]).split("},")[0] + "}, ...]")
 
@@ -153,8 +161,11 @@ def main() -> None:
         elif section == "design":
             show_design()
         elif container is not None:
-            {"services": show_services, "payroll": show_payroll,
-             "reports": show_reports}[section](container)
+            {
+                "services": show_services,
+                "payroll": show_payroll,
+                "reports": show_reports,
+            }[section](container)
 
 
 if __name__ == "__main__":

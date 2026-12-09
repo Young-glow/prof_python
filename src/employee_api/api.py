@@ -54,7 +54,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Startup: database engine and one shared HTTP client; shutdown: close."""
         if settings.environment != "test":
             configure_logging(settings.log_level, json_format=settings.is_production)
-        logger.info("starting %s %s %s", settings.app_name, __version__, settings.safe_summary())
+        logger.info(
+            "starting %s %s %s", settings.app_name, __version__, settings.safe_summary()
+        )
         engine = make_engine(settings.database_url)
         app.state.engine = engine
         Base.metadata.create_all(engine)  # no-op when Alembic already created it
@@ -131,7 +133,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             environment=settings.environment,
             database=database,
         )
-        code = status.HTTP_200_OK if database == "ok" else status.HTTP_503_SERVICE_UNAVAILABLE
+        code = (
+            status.HTTP_200_OK
+            if database == "ok"
+            else status.HTTP_503_SERVICE_UNAVAILABLE
+        )
         return JSONResponse(body.model_dump(), status_code=code)
 
     return app

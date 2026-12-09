@@ -38,8 +38,13 @@ def test_full_demo_runs_all_sections(
     monkeypatch.setattr(sys, "argv", ["employee-domain"])
     domain_main.main()
     out = capsys.readouterr().out
-    for title in ("Domain model", "Employee service", "Payroll", "Department reports",
-                  "Experiment 2"):
+    for title in (
+        "Domain model",
+        "Employee service",
+        "Payroll",
+        "Department reports",
+        "Experiment 2",
+    ):
         assert f"=== {title}" in out
     assert "[notify -> olena.kravets@company.ua]" in out  # ConsoleNotifier used
 

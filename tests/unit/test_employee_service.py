@@ -17,8 +17,12 @@ from employee_domain.value_objects import Money
 def test_find_employees_by_department(container: Container) -> None:
     service = container.employee_service()
     it_names = {e.name for e in service.find_by_department("IT")}
-    assert it_names == {"Anna Koval", "Iryna Bondar", "Taras Lysenko",
-                        "Dmytro Savchenko"}
+    assert it_names == {
+        "Anna Koval",
+        "Iryna Bondar",
+        "Taras Lysenko",
+        "Dmytro Savchenko",
+    }
     assert [e.name for e in service.find_by_department("Finance")] == ["Kateryna Moroz"]
     assert service.find_by_department("HR") == []  # empty department
 
@@ -32,8 +36,9 @@ def test_salary_statistics(container: Container) -> None:
 
 
 def test_statistics_of_empty_repository() -> None:
-    service = EmployeeService(InMemoryRepository(), InMemoryRepository(),
-                              MemoryNotifier())
+    service = EmployeeService(
+        InMemoryRepository(), InMemoryRepository(), MemoryNotifier()
+    )
     assert service.average_pay() == Money(0)
     assert service.highest_paid() is None
     assert service.total_payroll() == Money(0)
@@ -54,8 +59,9 @@ def test_hire_sends_welcome_notification(developer: Employee) -> None:
     )
 
 
-def test_failed_hire_does_not_notify(container: Container,
-                                     employee_factory: object) -> None:
+def test_failed_hire_does_not_notify(
+    container: Container, employee_factory: object
+) -> None:
     notifier = Mock(spec=Notifier)
     service = EmployeeService(container.employees, container.departments, notifier)
     duplicate = container.employees[1]
@@ -85,8 +91,9 @@ def test_transfer_notifies_with_exact_message(container: Container) -> None:
 def test_repository_mock_return_value_none_raises() -> None:
     employees = Mock(spec=InMemoryRepository)
     employees.get.return_value = None
-    service = EmployeeService(employees, Mock(spec=InMemoryRepository),
-                              Mock(spec=Notifier))
+    service = EmployeeService(
+        employees, Mock(spec=InMemoryRepository), Mock(spec=Notifier)
+    )
     with pytest.raises(EmployeeNotFoundError, match="id=42"):
         service.assign_department(42, 1)
     employees.get.assert_called_once_with(42)
@@ -95,8 +102,9 @@ def test_repository_mock_return_value_none_raises() -> None:
 def test_repository_failure_propagates_via_side_effect() -> None:
     employees = Mock(spec=InMemoryRepository)
     employees.find.side_effect = DomainError("storage is offline")
-    service = EmployeeService(employees, Mock(spec=InMemoryRepository),
-                              Mock(spec=Notifier))
+    service = EmployeeService(
+        employees, Mock(spec=InMemoryRepository), Mock(spec=Notifier)
+    )
     with pytest.raises(DomainError, match="offline"):
         service.find_by_department("IT")
     employees.find.assert_called_once()

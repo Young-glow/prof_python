@@ -44,8 +44,12 @@ def run_benchmark(
 
 def print_benchmark() -> None:
     print(f"Search of a random id, average of {SEARCHES} searches")
-    print(f"{'records':>9} {'list, s':>12} {'dict, s':>12} "
-          f"{'ratio':>9} {'build index, s':>15}")
+    print(
+        f"{'records':>9} {'list, s':>12} {'dict, s':>12} "
+        f"{'ratio':>9} {'build index, s':>15}"
+    )
     for size, list_time, dict_time, build_time in run_benchmark():
-        print(f"{size:9d} {list_time:12.2e} {dict_time:12.2e} "
-              f"{list_time / dict_time:9.0f} {build_time:15.2e}")
+        print(
+            f"{size:9d} {list_time:12.2e} {dict_time:12.2e} "
+            f"{list_time / dict_time:9.0f} {build_time:15.2e}"
+        )
