@@ -23,3 +23,6 @@ logs/
 # laboratory work 7: local SQLite databases
 *.db
 *.sqlite3
+
+# laboratory work 9: cProfile dumps
+*.prof

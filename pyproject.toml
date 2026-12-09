@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "employee-manager"
-version = "0.8.0"
+version = "0.9.0"
 description = "Professional Python laboratory works, variant 6 (employee accounting)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -17,6 +17,8 @@ dependencies = [
     "uvicorn>=0.29",
     "httpx>=0.27",
     "pydantic>=2.6",
+    "numpy>=1.26",
+    "matplotlib>=3.8",
 ]
 
 [project.optional-dependencies]
@@ -36,6 +38,7 @@ employee-domain = "employee_domain.main:main"
 employee-importer = "employee_importer.main:main"
 employee-db = "employee_db.main:main"
 employee-api = "employee_api.main:main"
+employee-perf = "employee_perf.main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -58,7 +61,7 @@ filterwarnings = [
 
 [tool.coverage.run]
 branch = true
-source = ["employee_domain", "employee_importer", "employee_db", "employee_api"]
+source = ["employee_domain", "employee_importer", "employee_db", "employee_api", "employee_perf"]
 omit = ["*/experiments.py"]
 
 [tool.coverage.report]
@@ -78,5 +81,5 @@ warn_return_any = true
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["yaml", "yaml.*"]
+module = ["yaml", "yaml.*", "matplotlib", "matplotlib.*"]
 ignore_missing_imports = true

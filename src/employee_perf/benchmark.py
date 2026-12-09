@@ -126,28 +126,50 @@ def save_csv(results: Iterable[BenchmarkResult], path: Path) -> Path:
     return path
 
 
+def load_csv(path: Path) -> list[BenchmarkResult]:
+    """Read a table written by :func:`save_csv` (for charts and reports)."""
+    with path.open(encoding="utf-8", newline="") as file:
+        return [
+            BenchmarkResult(
+                experiment=row["experiment"],
+                method=row["method"],
+                dataset=int(row["dataset"]),
+                workers=int(row["workers"]) if row["workers"] else None,
+                runs=[float(run) for run in row["runs"].split()],
+                peak_mb=float(row["peak_mb"]) if row["peak_mb"] else None,
+                speedup=float(row["speedup"]),
+            )
+            for row in csv.DictReader(file)
+        ]
+
+
+def format_seconds(value: float) -> str:
+    """4 decimals for normal times, scientific notation for microseconds."""
+    return f"{value:.4f}" if value >= 0.001 else f"{value:.2e}"
+
+
 def format_table(results: Sequence[BenchmarkResult], show_runs: bool = True) -> str:
     """Text table: dataset, method, workers, runs, mean, peak memory, speedup."""
     max_runs = max((len(result.runs) for result in results), default=0)
     show_peak = any(result.peak_mb is not None for result in results)
     header = f"{'Dataset':>9}  {'Method':<24}{'Workers':>7}"
     if show_runs:
-        header += "".join(f"{'Run ' + str(i + 1):>9}" for i in range(max_runs))
+        header += "".join(f"{'Run ' + str(i + 1):>10}" for i in range(max_runs))
     header += f"{'Mean, s':>10}"
     if show_peak:
         header += f"{'Peak, MB':>10}"
-    header += f"{'Speedup':>9}"
+    header += f"{'Speedup':>11}"
     lines = [header, "-" * len(header)]
     for result in results:
         workers = "-" if result.workers is None else str(result.workers)
         line = f"{result.dataset:>9,}  {result.method:<24}{workers:>7}"
         if show_runs:
-            line += "".join(f"{run:>9.4f}" for run in result.runs)
-            line += " " * 9 * (max_runs - len(result.runs))
-        line += f"{result.mean:>10.4f}"
+            line += "".join(f"{format_seconds(run):>10}" for run in result.runs)
+            line += " " * 10 * (max_runs - len(result.runs))
+        line += f"{format_seconds(result.mean):>10}"
         if show_peak:
             peak = "-" if result.peak_mb is None else f"{result.peak_mb:.2f}"
             line += f"{peak:>10}"
-        line += f"{result.speedup:>8.2f}x"
+        line += f"{result.speedup:>10,.2f}x"
         lines.append(line)
     return "\n".join(lines)

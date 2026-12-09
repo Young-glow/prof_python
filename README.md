@@ -13,6 +13,7 @@ Variant 6 — "Employee accounting".
 | 6 | Automated testing with pytest | `tests/unit`, `tests/integration` |
 | 7 | Databases: SQLite, SQLAlchemy, Alembic | `employee_db` |
 | 8 | Asynchronous REST API: FastAPI, Pydantic, HTTPX, asyncio | `employee_api` |
+| 9 | Parallelism, multiprocessing and optimization | `employee_perf`, `benchmarks/` |
 
 ## Description
 
@@ -319,10 +320,55 @@ Settings (environment): `EMPLOYEE_API_TIMEOUT`, `EMPLOYEE_API_RETRIES`,
 `EMPLOYEE_API_BACKOFF`, `EMPLOYEE_API_CONCURRENCY`, `EMPLOYEE_API_BATCH_TIMEOUT`,
 `EMPLOYEE_API_STATS_DELAY` (simulated latency of the statistics report).
 
+## Laboratory work 9: profiling and optimization
+
+The payroll report (statistics, department statistics, rating and a 5-year
+employer cost forecast) is built on a synthetic dataset of 10 000 - 1 000 000
+employees. cProfile shows that the bottleneck is `forecast_employee_cost`
+(CPU-bound, ~88 % of the report time). It is implemented in four ways and the
+results are checked against the baseline:
+
+```
+baseline (Python loops) -> cProfile / tracemalloc -> bottleneck: forecast
+    ├── ThreadPoolExecutor   (GIL: no speedup for CPU-bound code)
+    ├── ProcessPoolExecutor  (own GIL per process, batches of employees)
+    ├── NumPy vectorization  (one loop over months, all employees at once)
+    └── lru_cache            (department statistics, invalidation by version)
+-> benchmark (5 repeats, 3 dataset sizes, 1/2/4/8 workers) -> speedup
+```
+
+| Module | Purpose |
+| --- | --- |
+| `dataset.py` | reproducible dataset, CSV sources |
+| `analytics.py` | baseline: loops, `@cache` indexation factors, payroll forecast |
+| `vectorized.py` | NumPy: statistics, `bincount`/`reduceat` group-by, `lexsort`, forecast |
+| `parallel.py` | `ThreadPoolExecutor`, `ProcessPoolExecutor`, `Thread` + `Lock`, `multiprocessing.Process` + `Queue`, race condition demo |
+| `io_import.py` | I/O-bound import of several CSV files with threads |
+| `caching.py` | `EmployeeStore`: `lru_cache` of department statistics, invalidation |
+| `benchmark.py` | `perf_counter`/`timeit`, repeats, speedup, CSV, tables |
+| `profiling.py` | `cProfile`/`pstats`, `tracemalloc` |
+| `experiments.py` | experiments with correctness checks, charts |
+
+```bash
+python -m pip install numpy matplotlib
+python -m employee_perf.main info            # CPU count, versions
+python -m employee_perf.main profile         # cProfile before / after
+python -m employee_perf.main memory          # tracemalloc
+python -m employee_perf.main stats           # Python loops vs NumPy, 3 sizes
+python -m employee_perf.main forecast        # Sequential / threads / processes / NumPy
+python -m employee_perf.main workers         # 1, 2, 4, 8 workers
+python -m employee_perf.main io              # I/O-bound import with threads
+python -m employee_perf.main cache           # lru_cache, hit/miss, invalidation
+python -m employee_perf.main race            # race condition and Lock
+python -m employee_perf.main threads         # Thread and multiprocessing.Process
+python benchmarks/run_all.py                 # everything -> benchmarks/results/*.csv, *.png
+python -m pytest tests/perf -v
+```
+
 ## Tests and checks
 
 ```bash
-python -m pytest          # 292 tests
+python -m pytest          # 365 tests
 python -m mypy src tests  # strict type checking
 python -m ruff check src tests
 ```
@@ -358,6 +404,7 @@ python -m ruff check src tests
 - `tests/conftest.py`, `tests/unit/`, `tests/integration/`, `experiments/lab6/` — lab 6.
 - `src/employee_db/`, `alembic.ini`, `migrations/`, `tests/db/` — lab 7.
 - `src/employee_api/`, `tests/api/` — lab 8.
+- `src/employee_perf/`, `benchmarks/`, `tests/perf/` — lab 9.
 - `tests/test_employee_domain.py` — lab 4 tests.
 - `reports/` — laboratory work reports.
 
